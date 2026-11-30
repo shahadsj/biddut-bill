@@ -4853,43 +4853,124 @@ html, body {
 .tx-cell-actions {
     white-space: nowrap;
     text-align: right;
-    width: 1%;
-    min-width: 115px;
+    width: 115px;
 }
-@media (min-width: 1500px) {
-    .tx-desc-chips {
-        flex-wrap: nowrap;
-        white-space: nowrap;
-    }
-    .tx-cell-desc {
-        white-space: nowrap;
-    }
-}
-@media (min-width: 769px) and (max-width: 1499px) {
+/* Responsive Desktop Table Layout (>= 769px) with Strict Container Fit */
+@media (min-width: 769px) {
     .dashboard-tx-table,
     .transactions-full-table {
-        min-width: 0 !important;
         width: 100% !important;
+        table-layout: fixed !important;
+        min-width: 0 !important;
     }
-    .dashboard-tx-table td,
-    .dashboard-tx-table th,
-    .transactions-full-table td,
-    .transactions-full-table th {
-        padding: 8px 10px !important;
+    
+    /* Column widths for .transactions-full-table (7 columns) */
+    .transactions-full-table th:nth-child(1),
+    .transactions-full-table td.tx-cell-date {
+        width: 100px !important;
+        white-space: nowrap !important;
     }
-    .tx-cell-desc {
+    .transactions-full-table th:nth-child(2),
+    .transactions-full-table td.tx-cell-type {
+        width: 65px !important;
+        text-align: center !important;
+    }
+    .transactions-full-table th:nth-child(3),
+    .transactions-full-table td.tx-cell-amt {
+        width: 85px !important;
+        text-align: right !important;
+        white-space: nowrap !important;
+    }
+    .transactions-full-table th:nth-child(4),
+    .transactions-full-table td.tx-cell-units {
+        width: 65px !important;
+        text-align: right !important;
+        white-space: nowrap !important;
+    }
+    .transactions-full-table th:nth-child(5),
+    .transactions-full-table td.tx-cell-balance {
+        width: 90px !important;
+        text-align: right !important;
+        white-space: nowrap !important;
+    }
+    .transactions-full-table th:nth-child(6),
+    .transactions-full-table td.tx-cell-desc {
+        width: auto !important;
         white-space: normal !important;
+        overflow: visible !important;
     }
+    .transactions-full-table th:nth-child(7),
+    .transactions-full-table td.tx-cell-actions {
+        width: 115px !important;
+        text-align: right !important;
+        white-space: nowrap !important;
+    }
+
+    /* Column widths for .dashboard-tx-table (6 columns) */
+    .dashboard-tx-table th:nth-child(1),
+    .dashboard-tx-table td.tx-cell-date {
+        width: 100px !important;
+        white-space: nowrap !important;
+    }
+    .dashboard-tx-table th:nth-child(2),
+    .dashboard-tx-table td:nth-child(2) {
+        width: 65px !important;
+        text-align: center !important;
+    }
+    .dashboard-tx-table th:nth-child(3),
+    .dashboard-tx-table td.tx-cell-amt {
+        width: 85px !important;
+        text-align: right !important;
+        white-space: nowrap !important;
+    }
+    .dashboard-tx-table th:nth-child(4),
+    .dashboard-tx-table td.tx-cell-units {
+        width: 65px !important;
+        text-align: right !important;
+        white-space: nowrap !important;
+    }
+    .dashboard-tx-table th:nth-child(5),
+    .dashboard-tx-table td.tx-cell-balance {
+        width: 90px !important;
+        text-align: right !important;
+        white-space: nowrap !important;
+    }
+    .dashboard-tx-table th:nth-child(6),
+    .dashboard-tx-table td.tx-cell-desc {
+        width: auto !important;
+        white-space: normal !important;
+        overflow: visible !important;
+    }
+
+    /* Description chips flex-wrap */
     .tx-desc-chips {
         display: flex !important;
         flex-wrap: wrap !important;
         gap: 4px 6px !important;
-        max-width: 100% !important;
+        align-items: center !important;
+        width: 100% !important;
     }
-    .tx-cell-actions {
+    .tx-cell-desc {
+        white-space: normal !important;
+        line-height: 1.4 !important;
+    }
+    .tx-chip {
+        display: inline-flex !important;
+        align-items: center !important;
+        gap: 3px !important;
+        padding: 2px 6px !important;
+        border-radius: 6px !important;
+        font-size: 11px !important;
+        font-weight: 500 !important;
+        line-height: 1.35 !important;
         white-space: nowrap !important;
-        min-width: 115px !important;
-        width: 1% !important;
+        flex-shrink: 0 !important;
+    }
+    .transactions-full-table td.tx-cell-actions {
+        display: flex !important;
+        gap: 4px !important;
+        justify-content: flex-end !important;
+        align-items: center !important;
     }
 }
 .tx-chip-primary {
