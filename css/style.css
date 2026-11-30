@@ -3822,20 +3822,21 @@ html, body {
 /* 3. ROW 1: KPI Cards Grid */
 .kpi-grid {
     display: grid;
-    grid-template-columns: repeat(6, 1fr);
-    gap: 14px;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 8px;
     margin-bottom: 20px;
 }
 .stat-card {
     background: #ffffff;
-    border-radius: 16px;
-    padding: 14px 14px 12px;
+    border-radius: 14px;
+    padding: 12px 10px 10px;
     box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
     border: 1px solid #f1f5f9;
     position: relative;
     overflow: hidden;
     transition: transform 0.25s ease, box-shadow 0.25s ease;
-    min-height: 108px;
+    min-height: 100px;
+    min-width: 0;
     box-sizing: border-box;
 }
 .stat-card:hover {
@@ -3846,34 +3847,36 @@ html, body {
     position: absolute;
     top: -24px;
     right: -12px;
-    width: 65px;
-    height: 65px;
+    width: 55px;
+    height: 55px;
     opacity: 0.12;
     border-radius: 50%;
     filter: blur(14px);
 }
 .stat-icon {
-    width: 36px;
-    height: 36px;
-    border-radius: 10px;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
     display: flex;
     align-items: center;
     justify-content: center;
     color: #ffffff;
     box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+    flex-shrink: 0;
 }
 .stat-icon svg {
-    width: 20px;
-    height: 20px;
+    width: 17px;
+    height: 17px;
 }
 .trend-badge {
-    font-size: 10px;
+    font-size: 9.5px;
     font-weight: 700;
-    padding: 2px 8px;
-    border-radius: 12px;
+    padding: 2px 6px;
+    border-radius: 20px;
     display: inline-flex;
     align-items: center;
     gap: 2px;
+    white-space: nowrap;
 }
 .trend-badge.up {
     background: #ecfdf5;
@@ -3892,13 +3895,16 @@ html, body {
     color: #cbd5e1;
 }
 .stat-label {
-    font-size: 11.5px;
+    font-size: 11px;
     color: #64748b;
-    margin: 8px 0 4px;
-    font-weight: 500;
+    margin: 6px 0 2px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 .stat-value {
-    font-size: 16px;
+    font-size: 15px;
     font-weight: 800;
     color: #0f172a;
     letter-spacing: -0.3px;
@@ -3907,9 +3913,9 @@ html, body {
     text-overflow: ellipsis;
 }
 .stat-subtext {
-    font-size: 10.5px;
+    font-size: 9.5px;
     color: #64748b;
-    margin-top: 3px;
+    margin-top: 2px;
     font-weight: 500;
     line-height: 1.2;
     white-space: nowrap;
@@ -3919,9 +3925,16 @@ html, body {
 [data-theme="dark"] .stat-subtext {
     color: #94a3b8;
 }
-@media (max-width: 1100px) {
+@media (min-width: 1024px) {
     .kpi-grid {
-        grid-template-columns: repeat(3, 1fr);
+        grid-template-columns: repeat(8, 1fr) !important;
+        gap: 8px !important;
+    }
+}
+@media (max-width: 1023px) and (min-width: 641px) {
+    .kpi-grid {
+        grid-template-columns: repeat(4, 1fr) !important;
+        gap: 10px !important;
     }
 }
 @media (max-width: 640px) {

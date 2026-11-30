@@ -1718,15 +1718,18 @@ function showDashboard() {
         </div>
 
         <!-- ============================================================
-        3. ROW 1: ৬টি KPI কার্ড (Desktop 6-Col in 1 Row, Mobile 2-Col)
+        3. ROW 1: ৮টি KPI কার্ড (Desktop 8-Col in 1 Single Row)
         ============================================================ -->
         <div class="kpi-grid">
             ${createStatCard('wallet', L === 'en' ? 'Total Recharge' : 'মোট রিচার্জ', `৳ ${totalRecharge.toFixed(2)}`, 'linear-gradient(135deg, #6366f1, #4f46e5)', trends.totalRecharge)}
             ${createStatCard('taka', L === 'en' ? 'Total Expense' : 'মোট খরচ', `৳ ${totalExpense.toFixed(2)}`, 'linear-gradient(135deg, #ec4899, #f43f5e)', trends.totalExpense)}
-            ${createStatCard('activity', L === 'en' ? 'Transactions' : 'ট্রানজেকশন', `${totalTransactions}`, 'linear-gradient(135deg, #06b6d4, #0284c7)', trends.totalTransactions)}
-            ${createStatCard('chart', L === 'en' ? 'Monthly Avg Expense' : 'মাসিক গড় খরচ', `৳ ${monthlyAvgExpense.toFixed(2)}`, 'linear-gradient(135deg, #10b981, #059669)', trends.monthlyAvgExpense, L === 'en' ? `Daily: ৳ ${dailyAvgData.dailyExpense.toFixed(2)} (${dailyAvgData.billingDays}d)` : `দৈনিক: ৳ ${formatToBengaliNumerals(dailyAvgData.dailyExpense.toFixed(2))} (${formatToBengaliNumerals(dailyAvgData.billingDays)} দিনে)`)}
+            ${createStatCard('chart', L === 'en' ? 'Monthly Avg Expense' : 'মাসিক গড় খরচ', `৳ ${monthlyAvgExpense.toFixed(2)}`, 'linear-gradient(135deg, #10b981, #059669)', trends.monthlyAvgExpense)}
+            ${createStatCard('calendar', L === 'en' ? 'Daily Avg Expense' : 'দৈনিক গড় খরচ', `৳ ${dailyAvgData.dailyExpense.toFixed(2)}`, 'linear-gradient(135deg, #0ea5e9, #0284c7)', { badgeText: `${formatToBengaliNumerals(dailyAvgData.billingDays)} ${L === 'en' ? 'Days' : 'দিন'}` }, L === 'en' ? `${dailyAvgData.billingDays} days in this month` : `${formatToBengaliNumerals(dailyAvgData.billingDays)} দিনের গড়`)}
+
             ${createStatCard('zap', L === 'en' ? 'Total KWH' : 'মোট KWH', `${totalKWH.toFixed(2)}`, 'linear-gradient(135deg, #f59e0b, #ea580c)', trends.totalKWH)}
-            ${createStatCard('layers', L === 'en' ? 'Monthly Avg KWH' : 'গড় মাসিক KWH', `${monthlyAvgKWH.toFixed(2)}`, 'linear-gradient(135deg, #8b5cf6, #7c3aed)', trends.monthlyAvgKWH, L === 'en' ? `Daily: ${dailyAvgData.dailyKWH.toFixed(2)} KWH` : `দৈনিক: ${formatToBengaliNumerals(dailyAvgData.dailyKWH.toFixed(2))} KWH`)}
+            ${createStatCard('layers', L === 'en' ? 'Monthly Avg KWH' : 'গড় মাসিক KWH', `${monthlyAvgKWH.toFixed(2)}`, 'linear-gradient(135deg, #8b5cf6, #7c3aed)', trends.monthlyAvgKWH)}
+            ${createStatCard('gauge', L === 'en' ? 'Daily Avg KWH' : 'দৈনিক গড় KWH', `${dailyAvgData.dailyKWH.toFixed(2)}`, 'linear-gradient(135deg, #f97316, #c2410c)', { badgeText: `${formatToBengaliNumerals(dailyAvgData.billingDays)} ${L === 'en' ? 'Days' : 'দিন'}` }, L === 'en' ? `${dailyAvgData.billingDays} days in this month` : `${formatToBengaliNumerals(dailyAvgData.billingDays)} দিনের গড়`)}
+            ${createStatCard('activity', L === 'en' ? 'Transactions' : 'ট্রানজেকশন', `${totalTransactions}`, 'linear-gradient(135deg, #06b6d4, #0891b2)', trends.totalTransactions)}
         </div>
 
         <!-- ============================================================
