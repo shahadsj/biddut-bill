@@ -1170,6 +1170,15 @@ body.dark-mode .nav-item:hover {
     font-weight: normal;
 }
 
+/* Reset .transactions-full-table and .dashboard-tx-table from table-container max-width 250px */
+.table-container .transactions-full-table td:nth-child(6),
+.table-container .dashboard-tx-table td:nth-child(6),
+.table-container td.tx-cell-desc {
+    max-width: none !important;
+    white-space: nowrap !important;
+    word-break: normal !important;
+}
+
 .table-container td:last-child {
     text-align: center;
     white-space: nowrap;
@@ -4728,16 +4737,19 @@ html, body {
     border-radius: 12px;
     border: 1px solid #f1f5f9;
 }
-.dashboard-tx-table {
+.dashboard-tx-table,
+.transactions-full-table {
     width: 100%;
     border-collapse: collapse;
     font-size: 13px;
-    min-width: 580px;
+    min-width: 680px;
 }
-.dashboard-tx-table thead {
+.dashboard-tx-table thead,
+.transactions-full-table thead {
     background: #f8fafc;
 }
-.dashboard-tx-table th {
+.dashboard-tx-table th,
+.transactions-full-table th {
     padding: 10px 14px;
     font-size: 12px;
     font-weight: 700;
@@ -4745,13 +4757,15 @@ html, body {
     border-bottom: 1px solid #e2e8f0;
     white-space: nowrap;
 }
-.dashboard-tx-table td {
+.dashboard-tx-table td,
+.transactions-full-table td {
     padding: 10px 14px;
     border-bottom: 1px solid #f1f5f9;
     color: #334155;
     vertical-align: middle;
 }
-.dashboard-tx-table tr:hover {
+.dashboard-tx-table tr:hover,
+.transactions-full-table tr:hover {
     background: #f8fafc;
 }
 .tx-cell-date {
@@ -4795,16 +4809,16 @@ html, body {
     font-size: 12.5px;
     color: #334155;
     line-height: 1.55;
-    word-break: break-word;
-    white-space: normal;
-    min-width: 280px;
+    white-space: nowrap;
+    word-break: normal;
     vertical-align: middle;
 }
 .tx-desc-chips {
-    display: flex;
-    flex-wrap: wrap;
+    display: inline-flex;
+    flex-wrap: nowrap;
     gap: 6px;
     align-items: center;
+    white-space: nowrap;
 }
 .tx-chip {
     display: inline-flex;
@@ -4816,6 +4830,7 @@ html, body {
     font-weight: 500;
     line-height: 1.35;
     white-space: nowrap;
+    flex-shrink: 0;
     background: #f1f5f9;
     color: #334155;
     border: 1px solid #e2e8f0;
@@ -4864,8 +4879,7 @@ html, body {
 }
 .tx-desc-text {
     display: inline-block;
-    word-break: break-word;
-    white-space: normal;
+    white-space: nowrap;
 }
 .desc-badge-icon {
     font-size: 13px;
@@ -4974,6 +4988,8 @@ html, body {
         margin-top: 4px !important;
         padding-top: 6px !important;
         border-top: 1px dashed #e2e8f0 !important;
+        white-space: normal !important;
+        word-break: break-word !important;
     }
     [data-theme="dark"] .dashboard-tx-table td.tx-cell-desc {
         border-top-color: #334155 !important;
@@ -4983,10 +4999,16 @@ html, body {
         flex-wrap: wrap !important;
         gap: 4px !important;
         width: 100% !important;
+        white-space: normal !important;
     }
     .dashboard-tx-table .tx-chip {
         font-size: 10.5px !important;
         padding: 2px 7px !important;
+        white-space: normal !important;
+        word-break: break-word !important;
+        flex-shrink: initial !important;
+    }
+    .dashboard-tx-table .tx-desc-text {
         white-space: normal !important;
         word-break: break-word !important;
     }
@@ -5563,6 +5585,8 @@ html, body {
         margin-top: 6px !important;
         padding-top: 8px !important;
         border-top: 1px dashed #e2e8f0 !important;
+        white-space: normal !important;
+        word-break: break-word !important;
     }
     [data-theme="dark"] .transactions-full-table td.tx-cell-desc,
     [data-theme="dark"] .transactions-full-table td:nth-child(6) {
@@ -5587,11 +5611,19 @@ html, body {
         flex-wrap: wrap !important;
         gap: 4px !important;
         width: 100% !important;
+        white-space: normal !important;
     }
     .transactions-full-table .tx-chip {
         font-size: 10.5px !important;
         padding: 2px 7px !important;
         border-radius: 6px !important;
+        white-space: normal !important;
+        word-break: break-word !important;
+        flex-shrink: initial !important;
+    }
+    .transactions-full-table .tx-desc-text {
+        white-space: normal !important;
+        word-break: break-word !important;
     }
 }
 

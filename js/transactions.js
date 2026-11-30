@@ -106,7 +106,7 @@ function showTransactions() {
                             <th>${L==='en'?'Amount':'পরিমাণ'}</th>
                             <th>${L==='en'?'Units':'ইউনিট'}</th>
                             <th>${L==='en'?'Balance':'ব্যালেন্স'}</th>
-                            <th style="min-width: 200px;">${L==='en'?'Description':'বিবরণ'}</th>
+                            <th style="white-space: nowrap;">${L==='en'?'Description':'বিবরণ'}</th>
                             <th>${L==='en'?'Actions':'অ্যাকশন'}</th>
                         </tr>
                     </thead>
