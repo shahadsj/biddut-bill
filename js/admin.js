@@ -313,7 +313,7 @@ function viewUserLogs(userId) {
     modalHtml += '    <div><div style="font-size: 12px; opacity: 0.8;">'+(L==='en'?'Email':'ইমেইল')+'</div><div style="font-size: 16px;">' + escapeHtml(user.email) + '</div></div>';
     modalHtml += '    <div><div style="font-size: 12px; opacity: 0.8;">'+(L==='en'?'Phone':'ফোন')+'</div><div style="font-size: 14px;">' + (user.phone || 'N/A') + '</div></div>';
     modalHtml += '    <div><div style="font-size: 12px; opacity: 0.8;">'+(L==='en'?'Role':'রোল')+'</div><div><span class="badge ' + (user.role === 'admin' ? 'badge-warning' : 'badge-success') + '">' + (user.role === 'admin' ? (L==='en'?'Admin':'অ্যাডমিন') : (L==='en'?'User':'ইউজার')) + '</span></div></div>';
-    modalHtml += '    <div><div style="font-size: 12px; opacity: 0.8;">'+(L==='en'?'Registered':'নিবন্ধিত')+'</div><div style="font-size: 14px;">' + new Date(user.registeredAt).toLocaleString(dateLocale) + '</div></div>';
+    modalHtml += '    <div><div style="font-size: 12px; opacity: 0.8;">'+(L==='en'?'Registered':'নিবন্ধিত')+'</div><div style="font-size: 14px;">' + (user.registeredAt ? (typeof formatAppDate === 'function' ? formatAppDate(user.registeredAt) : new Date(user.registeredAt).toLocaleDateString()) : '-') + '</div></div>';
     modalHtml += '    <div><div style="font-size: 12px; opacity: 0.8;">'+(L==='en'?'Address':'ঠিকানা')+'</div><div style="font-size: 14px;">' + (user.address || 'N/A') + '</div></div>';
     modalHtml += '  </div></div>';
     
@@ -504,7 +504,7 @@ function viewUserLogs(key) {
         var u=snap.val();
         if(!u){showToast("User not found","error");return;}
         var html="<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:20px'><h2 style='margin:0'>"+escapeHtml(u.name||"User")+"</h2><button class='btn btn-sm btn-danger' onclick='closeModal()' style='min-width:36px'>X</button></div>";
-        html+="<div style='background:linear-gradient(135deg,#667eea,#764ba2);border-radius:12px;padding:20px;color:white'><p>Email: "+escapeHtml(u.email||"-")+"</p><p>Role: <span class='badge "+(u.role==="admin"?"badge-warning":"badge-success")+"'>"+(u.role==="admin"?"Admin":"User")+"</span></p><p>Registered: "+(u.registeredAt?new Date(u.registeredAt).toLocaleString():"-")+"</p></div>";
+        html+="<div style='background:linear-gradient(135deg,#667eea,#764ba2);border-radius:12px;padding:20px;color:white'><p>Email: "+escapeHtml(u.email||"-")+"</p><p>Role: <span class='badge "+(u.role==="admin"?"badge-warning":"badge-success")+"'>"+(u.role==="admin"?"Admin":"User")+"</span></p><p>Registered: "+(u.registeredAt?(typeof formatAppDate==='function'?formatAppDate(u.registeredAt):new Date(u.registeredAt).toLocaleDateString()):"-")+"</p></div>";
         database.ref("activities").orderByChild("userEmail").equalTo(u.email).limitToLast(50).once("value").then(function(ls){
             var logs=ls.val();
             html+="<h3 style='margin:20px 0 10px'>Activity Logs</h3><div class='activity-log-container' style='max-height:300px;overflow-y:auto'>";

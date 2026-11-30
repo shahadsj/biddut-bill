@@ -140,8 +140,8 @@ function getMonthlySlabAnalysis(meterId) {
     var monthlyData = {};
     
     bills.forEach(function(t) {
-        var d = new Date(t.date || t.timestamp);
-        if (isNaN(d.getTime())) return;
+        var d = typeof parseTxDate === 'function' ? parseTxDate(t.date || t.timestamp) : new Date(t.date || t.timestamp);
+        if (!d || isNaN(d.getTime())) return;
         var monthKey = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
         var displayMonth = months[d.getMonth()] + ' ' + d.getFullYear();
         
@@ -178,8 +178,8 @@ function getMonthlySlabAnalysis(meterId) {
     });
     
     recharges.forEach(function(t) {
-        var d = new Date(t.date || t.timestamp);
-        if (isNaN(d.getTime())) return;
+        var d = typeof parseTxDate === 'function' ? parseTxDate(t.date || t.timestamp) : new Date(t.date || t.timestamp);
+        if (!d || isNaN(d.getTime())) return;
         var monthKey = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
         if (!monthlyData[monthKey]) {
             var sd = {}, sr = {}, sc = {};
@@ -378,7 +378,7 @@ function exportToExcel() {
 
     var data = transactions.map(function(t) {
         var row = {};
-        row[L==='en'?'Date':'তারিখ'] = new Date(t.date||t.timestamp).toLocaleDateString(dateLocale);
+        row[L==='en'?'Date':'তারিখ'] = typeof formatAppDate === 'function' ? formatAppDate(t.date || t.timestamp) : (t.date || '-');
         row[L==='en'?'Type':'ধরন'] = t.type==='recharge' ? (L==='en'?'Recharge':'রিচার্জ') : (L==='en'?'Bill':'বিল');
         row[L==='en'?'Amount (Taka)':'পরিমাণ (টাকা)'] = t.amount||0;
         row[L==='en'?'Units':'ইউনিট'] = t.units||0;

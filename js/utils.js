@@ -200,6 +200,105 @@ function calculateUnitsFromTaka(taka) {
     return units;
 }
 
+// ==================== DATE FORMATTING HELPERS ====================
+// Format: DD/MMM/YYYY (e.g. 11/Nov/2026)
+
+function parseTxDate(dateInput) {
+    if (!dateInput) return new Date();
+    if (dateInput instanceof Date) return dateInput;
+    try {
+        var str = String(dateInput).trim();
+        // Check ISO format YYYY-MM-DD
+        if (str.indexOf('T') !== -1 || (str.indexOf('-') !== -1 && str.split('-').length === 3)) {
+            var parts = str.split('T')[0].split('-');
+            if (parts.length === 3) {
+                var y = parseInt(typeof convertBanglaToEnglish === 'function' ? convertBanglaToEnglish(parts[0].trim()) : parts[0].trim(), 10);
+                var m = parseInt(typeof convertBanglaToEnglish === 'function' ? convertBanglaToEnglish(parts[1].trim()) : parts[1].trim(), 10);
+                var d = parseInt(typeof convertBanglaToEnglish === 'function' ? convertBanglaToEnglish(parts[2].trim()) : parts[2].trim(), 10);
+                if (!isNaN(y) && !isNaN(m) && !isNaN(d)) {
+                    return new Date(y, m - 1, d);
+                }
+            }
+            var dObj = new Date(str);
+            if (!isNaN(dObj.getTime())) return dObj;
+        }
+        
+        // Month name map for both English & Bangla
+        var monthNameMap = {
+            'jan': 0, 'feb': 1, 'mar': 2, 'apr': 3, 'may': 4, 'jun': 5,
+            'jul': 6, 'aug': 7, 'sep': 8, 'oct': 9, 'nov': 10, 'dec': 11,
+            'january': 0, 'february': 1, 'march': 2, 'april': 3, 'june': 5,
+            'july': 6, 'august': 7, 'september': 8, 'october': 9, 'november': 10, 'december': 11,
+            'জানু': 0, 'ফেব্রু': 1, 'মার্চ': 2, 'এপ্রিল': 3, 'মে': 4, 'জুন': 5,
+            'জুলাই': 6, 'আগস্ট': 7, 'সেপ্টে': 8, 'অক্টো': 9, 'নভে': 10, 'নবে': 10, 'ডিসে': 11,
+            'জানুয়ারি': 0, 'ফেব্রুয়ারি': 1, 'সেপ্টেম্বর': 8, 'অক্টোবর': 9, 'নভেম্বর': 10, 'ডিসেম্বর': 11
+        };
+
+        // Check slash format: DD/MM/YYYY or DD/MMM/YYYY or MM/DD/YYYY
+        if (str.indexOf('/') !== -1) {
+            var parts = str.split('/');
+            if (parts.length === 3) {
+                var p0 = typeof convertBanglaToEnglish === 'function' ? convertBanglaToEnglish(parts[0].trim()) : parts[0].trim();
+                var p1 = typeof convertBanglaToEnglish === 'function' ? convertBanglaToEnglish(parts[1].trim()) : parts[1].trim();
+                var p2 = typeof convertBanglaToEnglish === 'function' ? convertBanglaToEnglish(parts[2].trim()) : parts[2].trim();
+                
+                var year = parseInt(p2, 10);
+                if (isNaN(year) || year < 100) year = new Date().getFullYear();
+
+                var month = -1;
+                var p1Lower = p1.toLowerCase();
+                if (monthNameMap[p1Lower] !== undefined) {
+                    month = monthNameMap[p1Lower];
+                } else {
+                    var mNum = parseInt(p1, 10);
+                    if (!isNaN(mNum) && mNum >= 1 && mNum <= 12) {
+                        month = mNum - 1;
+                    }
+                }
+
+                var day = parseInt(p0, 10);
+                if (month !== -1 && !isNaN(day) && !isNaN(year)) {
+                    return new Date(year, month, day);
+                }
+
+                // If p0 was month name: MMM/DD/YYYY
+                var p0Lower = p0.toLowerCase();
+                if (monthNameMap[p0Lower] !== undefined) {
+                    month = monthNameMap[p0Lower];
+                    day = parseInt(p1, 10);
+                    if (!isNaN(day) && !isNaN(year)) {
+                        return new Date(year, month, day);
+                    }
+                }
+            }
+        }
+
+        var parsed = new Date(str);
+        if (!isNaN(parsed.getTime())) return parsed;
+    } catch (e) {}
+    return new Date();
+}
+
+function formatAppDate(dateInput) {
+    if (!dateInput) return '-';
+    var d;
+    if (dateInput instanceof Date) {
+        d = dateInput;
+    } else {
+        d = parseTxDate(dateInput);
+    }
+    if (!d || isNaN(d.getTime())) return String(dateInput);
+
+    var day = String(d.getDate()).padStart(2, '0');
+    var year = d.getFullYear();
+    var monthIdx = d.getMonth();
+
+    var enMonths = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    var monthStr = enMonths[monthIdx] || 'Jan';
+
+    return day + '/' + monthStr + '/' + year;
+}
+
 function getMonthlySummary(meterId) {
     var summary = {};
     try {
@@ -215,33 +314,7 @@ function getMonthlySummary(meterId) {
         for (var i = 0; i < transactions.length; i++) {
             var t = transactions[i];
             if (!t) continue;
-            var date, dateStr = t.date || t.timestamp || '';
-            
-            try {
-                if (dateStr.indexOf('T') !== -1 || dateStr.indexOf('-') !== -1) {
-                    date = new Date(dateStr);
-                } else if (dateStr.indexOf('/') !== -1) {
-                    var parts = dateStr.split('/');
-                    if (parts.length === 3) {
-                        var day = parseInt(convertBanglaToEnglish(parts[0].trim()));
-                        var month = parseInt(convertBanglaToEnglish(parts[1].trim()));
-                        var year = parseInt(convertBanglaToEnglish(parts[2].trim()));
-                        if (!isNaN(year) && !isNaN(month) && !isNaN(day)) date = new Date(year, month - 1, day);
-                    }
-                } else if (dateStr.indexOf(',') !== -1) {
-                    var datePart = dateStr.split(',')[0].trim();
-                    if (datePart.indexOf('/') !== -1) {
-                        var parts = datePart.split('/');
-                        if (parts.length === 3) {
-                            var day = parseInt(convertBanglaToEnglish(parts[0].trim()));
-                            var month = parseInt(convertBanglaToEnglish(parts[1].trim()));
-                            var year = parseInt(convertBanglaToEnglish(parts[2].trim()));
-                            if (!isNaN(year) && !isNaN(month) && !isNaN(day)) date = new Date(year, month - 1, day);
-                        }
-                    }
-                }
-                if (!date || isNaN(date.getTime())) { date = new Date(); }
-            } catch(e) { date = new Date(); }
+            var date = parseTxDate(t.date || t.timestamp);
             
             var monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
             var banglaMonths = ['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
@@ -991,8 +1064,8 @@ function formatTxDescription(desc, tx) {
             
             var newBalMatch = desc.match(/(?:নতুন ব্যালেন্স|New Balance|ব্যালেন্স|Balance):\s*([\d.]+)/i);
             var newBal = newBalMatch ? newBalMatch[1] : (tx && tx.balanceAfter ? tx.balanceAfter.toFixed(2) : '');
-            var dateMatch = desc.match(/(\d{1,2}\/\d{1,2}\/\d{4})/);
-            var dateStr = dateMatch ? dateMatch[1] : '';
+            var dateMatch = desc.match(/(\d{1,2}\/[A-Za-z\u0980-\u09FF]+\/\d{4})|(\d{1,2}\/\d{1,2}\/\d{4})|(\d{4}-\d{2}-\d{2})/);
+            var dateStr = dateMatch ? formatAppDate(dateMatch[0]) : '';
             
             if (L === 'en') {
                 desc = '📊 Electricity Bill - ' + amt.toFixed(2) + ' Tk | ⚡ Units: ' + u.toFixed(2) + ' kWh | 🏷️ Slab: ' + matchedSlab + ' | 💲 Rate: ৳ ' + calculatedRate.toFixed(2) + '/Unit' + (newBal ? ' | 💰 New Balance: ' + newBal + ' Tk' : '') + (dateStr ? ' | 📅 ' + dateStr : '');
@@ -1079,6 +1152,11 @@ function formatTxDescription(desc, tx) {
                 chipClass += ' tx-chip-primary';
             } else if (part.indexOf('📅') !== -1) {
                 chipClass += ' tx-chip-slate';
+                var rawPartDate = part.replace('📅', '').trim();
+                var formattedPartDate = formatAppDate(rawPartDate);
+                if (formattedPartDate && formattedPartDate !== '-') {
+                    part = '📅 ' + formattedPartDate;
+                }
             }
             return '<span class="' + chipClass + '">' + part + '</span>';
         }).join(' ');

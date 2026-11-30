@@ -113,17 +113,7 @@ function showTransactions() {
                     <tbody>
                         ${transactions.map(function(t) {
                             var dateStr = t.date || t.timestamp;
-                            var displayDate = '-';
-                            try {
-                                if (dateStr) {
-                                    var d = new Date(dateStr);
-                                    if (!isNaN(d.getTime())) {
-                                        displayDate = d.toLocaleDateString(dateLocale);
-                                    }
-                                }
-                            } catch(e) {
-                                displayDate = '-';
-                            }
+                            var displayDate = typeof formatAppDate === 'function' ? formatAppDate(dateStr) : (dateStr || '-');
                             
                             // ✅ ইউনিট দেখান (যদি থাকে)
                             var unitsDisplay = (t.units !== undefined && t.units !== null && t.units > 0) ? t.units.toFixed(2) : '-';
@@ -325,7 +315,7 @@ function saveTransaction(transactionId) {
     closeModal();
     
     // Log transaction activity
-    var dateStr = new Date(date).toLocaleDateString(L === 'en' ? 'en-US' : 'bn-BD');
+    var dateStr = typeof formatAppDate === 'function' ? formatAppDate(date) : date;
     if (type === 'recharge') {
         logActivity('recharge', (L === 'en' ? 'Recharge: ৳' : 'রিচার্জ: ৳') + amount.toFixed(2) + ' - ' + (L === 'en' ? 'Balance after: ৳' : 'ব্যালেন্স পর: ৳') + balanceAfter.toFixed(2) + ' - ' + dateStr);
     } else {
@@ -611,7 +601,7 @@ function addMonthlyRecharge() {
     totalRecharge += amount;
 
     var dateObj = new Date(date);
-    var formattedDate = dateObj.toLocaleDateString(L === 'en' ? 'en-US' : 'bn-BD');
+    var formattedDate = typeof formatAppDate === 'function' ? formatAppDate(dateObj) : dateObj.toLocaleDateString(L === 'en' ? 'en-US' : 'bn-BD');
 
     var descriptionParts = [];
     descriptionParts.push('💰 ' + (L === 'en' ? 'Monthly Recharge' : 'মাসিক রিচার্জ') + ' - ' + amount.toFixed(2) + ' ' + (L === 'en' ? 'Taka' : 'টাকা'));
@@ -714,7 +704,7 @@ function updateBalance() {
     var transactions = meterData.transactions ? JSON.parse(JSON.stringify(meterData.transactions)) : [];
 
     var dateObj = new Date(date);
-    var formattedDate = dateObj.toLocaleDateString(L === 'en' ? 'en-US' : 'bn-BD');
+    var formattedDate = typeof formatAppDate === 'function' ? formatAppDate(dateObj) : dateObj.toLocaleDateString(L === 'en' ? 'en-US' : 'bn-BD');
 
     var diffAmount = Math.abs(amount - currentBalance);
     var estimatedUnits = 0;

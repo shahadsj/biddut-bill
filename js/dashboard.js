@@ -746,9 +746,10 @@ function getSmartBalancePrediction(balance, meterId, transactions, monthlyAvgExp
     // 3. সম্ভাব্য ব্যালেন্স শেষ হওয়ার তারিখ (Runout Date)
     var runoutDate = new Date(now.getTime() + estimatedDays * 24 * 60 * 60 * 1000);
     var dateLocale = L === 'en' ? 'en-US' : 'bn-BD';
-    var runoutDateFormatted = runoutDate.toLocaleDateString(dateLocale, {
+    var runoutDateFormatted = typeof formatAppDate === 'function' ? formatAppDate(runoutDate) : runoutDate.toLocaleDateString(dateLocale, {
         day: 'numeric',
-        month: 'long'
+        month: 'short',
+        year: 'numeric'
     });
 
     // 4. চলতি মাস শেষ হতে কত দিন বাকি
@@ -2204,17 +2205,7 @@ function showDashboard() {
                     <tbody>
                         ${recentTx.map(function(t) {
                             var dateStr = t.date || t.timestamp;
-                            var displayDate = '-';
-                            try {
-                                if (dateStr) {
-                                    var d = new Date(dateStr);
-                                    if (!isNaN(d.getTime())) {
-                                        displayDate = d.toLocaleDateString(dateLocale);
-                                    }
-                                }
-                            } catch(e) {
-                                displayDate = '-';
-                            }
+                            var displayDate = typeof formatAppDate === 'function' ? formatAppDate(dateStr) : (dateStr || '-');
                             
                             var description = t.description || '-';
                             var isBill = t.type !== 'recharge';
