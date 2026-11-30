@@ -137,8 +137,10 @@ function showTransactions() {
                                 <td class="tx-cell-balance">${__('taka')} ${(t.balanceAfter || 0).toFixed(2)}</td>
                                 <td class="tx-cell-desc" title="${(description || '').replace(/"/g, '&quot;')}">${formatTxDescription(description, t)}</td>
                                 <td class="tx-cell-actions">
-                                    <button class="btn btn-sm" onclick="editTransaction('${t.id}')">${L==='en'?'Edit':'এডিট'}</button>
-                                    <button class="btn btn-sm btn-danger" onclick="deleteTransaction('${t.id}')">${L==='en'?'Delete':'ডিলিট'}</button>
+                                    <div class="tx-actions-wrap">
+                                        <button class="tx-btn-action tx-btn-edit" onclick="editTransaction('${t.id}')" title="${L==='en'?'Edit':'এডিট'}">&#x270F;&#xFE0F; ${L==='en'?'Edit':'এডিট'}</button>
+                                        <button class="tx-btn-action tx-btn-delete" onclick="deleteTransaction('${t.id}')" title="${L==='en'?'Delete':'ডিলিট'}">&#x1F5D1;&#xFE0F; ${L==='en'?'Delete':'ডিলিট'}</button>
+                                    </div>
                                 </td>
                             </tr>
                             `;
