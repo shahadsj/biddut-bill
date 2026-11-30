@@ -1175,8 +1175,7 @@ body.dark-mode .nav-item:hover {
 .table-container .dashboard-tx-table td:nth-child(6),
 .table-container td.tx-cell-desc {
     max-width: none !important;
-    white-space: nowrap !important;
-    word-break: normal !important;
+    word-break: normal;
 }
 
 .table-container td:last-child {
@@ -4736,6 +4735,25 @@ html, body {
     -webkit-overflow-scrolling: touch;
     border-radius: 12px;
     border: 1px solid #f1f5f9;
+    scrollbar-width: thin;
+    scrollbar-color: #cbd5e1 transparent;
+}
+.table-scroll-container::-webkit-scrollbar {
+    height: 6px;
+}
+.table-scroll-container::-webkit-scrollbar-track {
+    background: transparent;
+}
+.table-scroll-container::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 4px;
+}
+[data-theme="dark"] .table-scroll-container {
+    border-color: #334155;
+    scrollbar-color: #475569 transparent;
+}
+[data-theme="dark"] .table-scroll-container::-webkit-scrollbar-thumb {
+    background: #475569;
 }
 .dashboard-tx-table,
 .transactions-full-table {
@@ -4806,27 +4824,24 @@ html, body {
     color: #0f172a;
 }
 .tx-cell-desc {
-    font-size: 12.5px;
+    font-size: 12px;
     color: #334155;
-    line-height: 1.55;
-    white-space: nowrap;
-    word-break: normal;
+    line-height: 1.45;
     vertical-align: middle;
 }
 .tx-desc-chips {
-    display: inline-flex;
-    flex-wrap: nowrap;
-    gap: 6px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 6px;
     align-items: center;
-    white-space: nowrap;
 }
 .tx-chip {
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    padding: 3px 8px;
+    padding: 2.5px 7px;
     border-radius: 6px;
-    font-size: 11.5px;
+    font-size: 11px;
     font-weight: 500;
     line-height: 1.35;
     white-space: nowrap;
@@ -4834,6 +4849,48 @@ html, body {
     background: #f1f5f9;
     color: #334155;
     border: 1px solid #e2e8f0;
+}
+.tx-cell-actions {
+    white-space: nowrap;
+    text-align: right;
+    width: 1%;
+    min-width: 115px;
+}
+@media (min-width: 1500px) {
+    .tx-desc-chips {
+        flex-wrap: nowrap;
+        white-space: nowrap;
+    }
+    .tx-cell-desc {
+        white-space: nowrap;
+    }
+}
+@media (min-width: 769px) and (max-width: 1499px) {
+    .dashboard-tx-table,
+    .transactions-full-table {
+        min-width: 0 !important;
+        width: 100% !important;
+    }
+    .dashboard-tx-table td,
+    .dashboard-tx-table th,
+    .transactions-full-table td,
+    .transactions-full-table th {
+        padding: 8px 10px !important;
+    }
+    .tx-cell-desc {
+        white-space: normal !important;
+    }
+    .tx-desc-chips {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        gap: 4px 6px !important;
+        max-width: 100% !important;
+    }
+    .tx-cell-actions {
+        white-space: nowrap !important;
+        min-width: 115px !important;
+        width: 1% !important;
+    }
 }
 .tx-chip-primary {
     background: #eef2ff;
