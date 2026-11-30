@@ -172,6 +172,93 @@ function getMonthlyAvgKWH(meterId) {
     return totalKWH / monthCount;
 }
 
+function getCurrentMonthDailyAvg(meterId) {
+    const meterData = (typeof getMeterData === 'function') ? getMeterData(meterId) : (APP.metersData ? APP.metersData[meterId] : null);
+    if (!meterData) return { dailyExpense: 0, dailyKWH: 0, billingDays: 0, totalMonthExpense: 0, totalMonthKWH: 0 };
+    
+    var rawTx = meterData.transactions || [];
+    var txList = Array.isArray(rawTx) ? rawTx : (typeof rawTx === 'object' ? Object.values(rawTx) : []);
+    var bills = txList.filter(function(t) { return t && (t.type === 'electricity_bill' || t.type === 'bill'); });
+    if (bills.length === 0) {
+        return { dailyExpense: 0, dailyKWH: 0, billingDays: 0, totalMonthExpense: 0, totalMonthKWH: 0 };
+    }
+
+    function parseTxDate(dateStr) {
+        if (!dateStr) return new Date();
+        if (dateStr instanceof Date) return dateStr;
+        try {
+            var str = String(dateStr).trim();
+            if (str.indexOf('T') !== -1 || (str.indexOf('-') !== -1 && str.split('-').length === 3)) {
+                var d = new Date(str);
+                if (!isNaN(d.getTime())) return d;
+            }
+            if (str.indexOf('/') !== -1) {
+                var parts = str.split('/');
+                if (parts.length === 3) {
+                    var day = parseInt(typeof convertBanglaToEnglish === 'function' ? convertBanglaToEnglish(parts[0].trim()) : parts[0].trim(), 10);
+                    var month = parseInt(typeof convertBanglaToEnglish === 'function' ? convertBanglaToEnglish(parts[1].trim()) : parts[1].trim(), 10);
+                    var year = parseInt(typeof convertBanglaToEnglish === 'function' ? convertBanglaToEnglish(parts[2].trim()) : parts[2].trim(), 10);
+                    if (!isNaN(year) && !isNaN(month) && !isNaN(day)) {
+                        return new Date(year, month - 1, day);
+                    }
+                }
+            }
+            var parsed = new Date(str);
+            if (!isNaN(parsed.getTime())) return parsed;
+        } catch (e) {}
+        return new Date();
+    }
+
+    var monthGroups = {};
+    bills.forEach(function(t) {
+        var d = parseTxDate(t.date || t.timestamp);
+        var y = d.getFullYear();
+        var m = d.getMonth() + 1;
+        var day = d.getDate();
+        var mKey = y + '-' + String(m).padStart(2, '0');
+        var dayKey = mKey + '-' + String(day).padStart(2, '0');
+
+        if (!monthGroups[mKey]) {
+            monthGroups[mKey] = {
+                bills: [],
+                uniqueDays: {},
+                totalExpense: 0,
+                totalUnits: 0
+            };
+        }
+        monthGroups[mKey].bills.push(t);
+        monthGroups[mKey].uniqueDays[dayKey] = true;
+        monthGroups[mKey].totalExpense += (Number(t.amount) || 0);
+        monthGroups[mKey].totalUnits += (Number(t.units) || 0);
+    });
+
+    var sortedMonths = Object.keys(monthGroups).sort();
+    if (sortedMonths.length === 0) {
+        return { dailyExpense: 0, dailyKWH: 0, billingDays: 0, totalMonthExpense: 0, totalMonthKWH: 0 };
+    }
+
+    var now = new Date();
+    var currentCalendarMonthKey = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+    var targetMonthKey = monthGroups[currentCalendarMonthKey] ? currentCalendarMonthKey : sortedMonths[sortedMonths.length - 1];
+    var data = monthGroups[targetMonthKey];
+    
+    var daysCount = Object.keys(data.uniqueDays).length;
+    if (daysCount === 0) daysCount = data.bills.length;
+    if (daysCount === 0) daysCount = 1;
+
+    var dailyExpense = data.totalExpense / daysCount;
+    var dailyKWH = data.totalUnits / daysCount;
+
+    return {
+        dailyExpense: dailyExpense,
+        dailyKWH: dailyKWH,
+        billingDays: daysCount,
+        totalMonthExpense: data.totalExpense,
+        totalMonthKWH: data.totalUnits,
+        monthKey: targetMonthKey
+    };
+}
+
 function getLastExpense(meterId) {
     const meterData = (typeof getMeterData === 'function') ? getMeterData(meterId) : (APP.metersData ? APP.metersData[meterId] : null);
     if (!meterData || !meterData.transactions) return 0;
@@ -236,6 +323,8 @@ function getIconSVG(iconName) {
         chart: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21v-6"></path><path d="M12 21V3"></path><path d="M19 21V9"></path></svg>',
         zap: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"></path></svg>',
         layers: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"></path><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"></path><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"></path></svg>',
+        calendar: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>',
+        gauge: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>',
         trendingDown: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"></polyline><polyline points="17 18 23 18 23 12"></polyline></svg>',
         demand: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>',
         vat: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v8"/><path d="M8 12h8"/></svg>',
@@ -989,6 +1078,7 @@ function showDashboard() {
     const totalKWH = getTotalKWH(APP.activeMeterId);
     const monthlyAvgExpense = getMonthlyAvgExpense(APP.activeMeterId);
     const monthlyAvgKWH = getMonthlyAvgKWH(APP.activeMeterId);
+    const dailyAvgData = getCurrentMonthDailyAvg(APP.activeMeterId);
     const recentTx = getRecentTransactions(APP.activeMeterId, 5);
     
     const summary = getDemandVatRebateSummary(APP.activeMeterId);
@@ -1134,10 +1224,12 @@ function showDashboard() {
     var smartPrediction = getSmartBalancePrediction(balance, APP.activeMeterId, transactions, monthlyAvgExpense, monthUnits, APP.tariffRates);
     var slabStatus = getSmartSlabJumpStatus(monthUnits, APP.activeMeterId, APP.tariffRates);
 
-    function createStatCard(iconName, label, value, gradient, trend) {
+    function createStatCard(iconName, label, value, gradient, trend, subText) {
         trend = trend || { value: '0.0', direction: 'up' };
         var badgeHtml = '';
-        if (trend.isSingleMonth || trend.direction === 'neutral') {
+        if (trend.badgeText) {
+            badgeHtml = `<span class="trend-badge neutral" style="font-weight: 700;">${trend.badgeText}</span>`;
+        } else if (trend.isSingleMonth || trend.direction === 'neutral') {
             var tagText = trend.label || (L === 'en' ? 'Current' : 'চলতি মাস');
             badgeHtml = `<span class="trend-badge neutral" title="${L === 'en' ? 'Current month active data' : 'চলতি মাসের সক্রিয় তথ্য'}">${tagText}</span>`;
         } else {
@@ -1151,18 +1243,22 @@ function showDashboard() {
                 </span>
             `;
         }
+        var subTextHtml = subText ? `<div class="stat-subtext" title="${subText}">${subText}</div>` : '';
         return `
             <div class="stat-card">
                 <div class="stat-card-glow" style="background: ${gradient};"></div>
-                <div style="position: relative; z-index: 1;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                        <div class="stat-icon" style="background: ${gradient};">
-                            ${getIconSVG(iconName)}
+                <div style="position: relative; z-index: 1; display: flex; flex-direction: column; justify-content: space-between; height: 100%;">
+                    <div>
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                            <div class="stat-icon" style="background: ${gradient};">
+                                ${getIconSVG(iconName)}
+                            </div>
+                            ${badgeHtml}
                         </div>
-                        ${badgeHtml}
+                        <div class="stat-label">${label}</div>
+                        <div class="stat-value" title="${value}">${value}</div>
                     </div>
-                    <div class="stat-label">${label}</div>
-                    <div class="stat-value" title="${value}">${value}</div>
+                    ${subTextHtml}
                 </div>
             </div>
         `;
@@ -1622,15 +1718,18 @@ function showDashboard() {
         </div>
 
         <!-- ============================================================
-        3. ROW 1: ৬টি KPI কার্ড (Desktop 6-Col, Mobile 2-Col)
+        3. ROW 1: ৮টি KPI কার্ড (Desktop 4-Col x 2-Row, Mobile 2-Col x 4-Row)
         ============================================================ -->
         <div class="kpi-grid">
             ${createStatCard('wallet', L === 'en' ? 'Total Recharge' : 'মোট রিচার্জ', `৳ ${totalRecharge.toFixed(2)}`, 'linear-gradient(135deg, #6366f1, #4f46e5)', trends.totalRecharge)}
             ${createStatCard('taka', L === 'en' ? 'Total Expense' : 'মোট খরচ', `৳ ${totalExpense.toFixed(2)}`, 'linear-gradient(135deg, #ec4899, #f43f5e)', trends.totalExpense)}
-            ${createStatCard('activity', L === 'en' ? 'Transactions' : 'ট্রানজেকশন', `${totalTransactions}`, 'linear-gradient(135deg, #06b6d4, #0284c7)', trends.totalTransactions)}
             ${createStatCard('chart', L === 'en' ? 'Monthly Avg Expense' : 'মাসিক গড় খরচ', `৳ ${monthlyAvgExpense.toFixed(2)}`, 'linear-gradient(135deg, #10b981, #059669)', trends.monthlyAvgExpense)}
+            ${createStatCard('calendar', L === 'en' ? 'Daily Avg Expense' : 'দৈনিক গড় খরচ', `৳ ${dailyAvgData.dailyExpense.toFixed(2)}`, 'linear-gradient(135deg, #0ea5e9, #0284c7)', { badgeText: `${formatToBengaliNumerals(dailyAvgData.billingDays)} ${L === 'en' ? 'Days' : 'দিন'}` }, L === 'en' ? `${dailyAvgData.billingDays} days in this month` : `${formatToBengaliNumerals(dailyAvgData.billingDays)} দিনের গড়`)}
+
             ${createStatCard('zap', L === 'en' ? 'Total KWH' : 'মোট KWH', `${totalKWH.toFixed(2)}`, 'linear-gradient(135deg, #f59e0b, #ea580c)', trends.totalKWH)}
             ${createStatCard('layers', L === 'en' ? 'Monthly Avg KWH' : 'গড় মাসিক KWH', `${monthlyAvgKWH.toFixed(2)}`, 'linear-gradient(135deg, #8b5cf6, #7c3aed)', trends.monthlyAvgKWH)}
+            ${createStatCard('gauge', L === 'en' ? 'Daily Avg KWH' : 'দৈনিক গড় KWH', `${dailyAvgData.dailyKWH.toFixed(2)}`, 'linear-gradient(135deg, #f97316, #c2410c)', { badgeText: `${formatToBengaliNumerals(dailyAvgData.billingDays)} ${L === 'en' ? 'Days' : 'দিন'}` }, L === 'en' ? `${dailyAvgData.billingDays} days in this month` : `${formatToBengaliNumerals(dailyAvgData.billingDays)} দিনের গড়`)}
+            ${createStatCard('activity', L === 'en' ? 'Transactions' : 'ট্রানজেকশন', `${totalTransactions}`, 'linear-gradient(135deg, #06b6d4, #0891b2)', trends.totalTransactions)}
         </div>
 
         <!-- ============================================================

@@ -3822,19 +3822,21 @@ html, body {
 /* 3. ROW 1: KPI Cards Grid */
 .kpi-grid {
     display: grid;
-    grid-template-columns: repeat(6, 1fr);
+    grid-template-columns: repeat(4, 1fr);
     gap: 14px;
     margin-bottom: 20px;
 }
 .stat-card {
     background: #ffffff;
     border-radius: 16px;
-    padding: 14px 12px;
+    padding: 14px 14px 12px;
     box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
     border: 1px solid #f1f5f9;
     position: relative;
     overflow: hidden;
     transition: transform 0.25s ease, box-shadow 0.25s ease;
+    min-height: 108px;
+    box-sizing: border-box;
 }
 .stat-card:hover {
     transform: translateY(-3px);
@@ -3904,9 +3906,27 @@ html, body {
     overflow: hidden;
     text-overflow: ellipsis;
 }
+.stat-subtext {
+    font-size: 10.5px;
+    color: #64748b;
+    margin-top: 3px;
+    font-weight: 500;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+[data-theme="dark"] .stat-subtext {
+    color: #94a3b8;
+}
 @media (max-width: 1100px) {
     .kpi-grid {
-        grid-template-columns: repeat(3, 1fr);
+        grid-template-columns: repeat(4, 1fr);
+    }
+}
+@media (max-width: 860px) {
+    .kpi-grid {
+        grid-template-columns: repeat(2, 1fr);
     }
 }
 @media (max-width: 640px) {
@@ -3917,12 +3937,16 @@ html, body {
     }
     .stat-card {
         padding: 10px 10px !important;
+        min-height: 96px !important;
     }
     .stat-value {
         font-size: 14px !important;
     }
     .stat-label {
         font-size: 10.5px !important;
+    }
+    .stat-subtext {
+        font-size: 9.5px !important;
     }
 }
 
