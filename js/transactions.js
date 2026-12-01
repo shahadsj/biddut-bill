@@ -713,7 +713,7 @@ function updateBalance() {
     
     // ✅ শুধু খরচ হলে ইউনিট ক্যালকুলেট করুন (স্ল্যাব ভিত্তিক)
     if (amount < currentBalance) {
-        estimatedUnits = calculateUnitsFromAmount(amount, currentBalance, APP.activeMeterId);
+        estimatedUnits = calculateUnitsFromAmount(amount, currentBalance, APP.activeMeterId, date);
         console.log('⚡ Estimated Units (Slab based):', estimatedUnits);
     }
 
@@ -757,7 +757,7 @@ function updateBalance() {
         var spentAmount = diffAmount;
         var balanceAfter = amount;
         
-        var slabDetails = calculateSlabDetailsFromAmount(amount, currentBalance, APP.activeMeterId);
+        var slabDetails = calculateSlabDetailsFromAmount(amount, currentBalance, APP.activeMeterId, date);
         estimatedUnits = slabDetails.totalUnits;
         var slabName = slabDetails.slabNames;
         var slabRate = slabDetails.rateTexts;

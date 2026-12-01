@@ -183,35 +183,16 @@ function getCurrentMonthDailyAvg(meterId) {
         return { dailyExpense: 0, dailyKWH: 0, billingDays: 0, totalMonthExpense: 0, totalMonthKWH: 0 };
     }
 
-    function parseTxDate(dateStr) {
+    var txParse = typeof window.parseTxDate === 'function' ? window.parseTxDate : function(dateStr) {
         if (!dateStr) return new Date();
         if (dateStr instanceof Date) return dateStr;
-        try {
-            var str = String(dateStr).trim();
-            if (str.indexOf('T') !== -1 || (str.indexOf('-') !== -1 && str.split('-').length === 3)) {
-                var d = new Date(str);
-                if (!isNaN(d.getTime())) return d;
-            }
-            if (str.indexOf('/') !== -1) {
-                var parts = str.split('/');
-                if (parts.length === 3) {
-                    var day = parseInt(typeof convertBanglaToEnglish === 'function' ? convertBanglaToEnglish(parts[0].trim()) : parts[0].trim(), 10);
-                    var month = parseInt(typeof convertBanglaToEnglish === 'function' ? convertBanglaToEnglish(parts[1].trim()) : parts[1].trim(), 10);
-                    var year = parseInt(typeof convertBanglaToEnglish === 'function' ? convertBanglaToEnglish(parts[2].trim()) : parts[2].trim(), 10);
-                    if (!isNaN(year) && !isNaN(month) && !isNaN(day)) {
-                        return new Date(year, month - 1, day);
-                    }
-                }
-            }
-            var parsed = new Date(str);
-            if (!isNaN(parsed.getTime())) return parsed;
-        } catch (e) {}
-        return new Date();
-    }
+        var d = new Date(dateStr);
+        return isNaN(d.getTime()) ? new Date() : d;
+    };
 
     var monthGroups = {};
     bills.forEach(function(t) {
-        var d = parseTxDate(t.date || t.timestamp);
+        var d = txParse(t.date || t.timestamp);
         var y = d.getFullYear();
         var m = d.getMonth() + 1;
         var day = d.getDate();
@@ -587,8 +568,8 @@ function createExpenseSummaryCards(L) {
     // খরচ ক্যালকুলেট করুন
     allTransactions.forEach(function(t) {
         if (t.type === 'electricity_bill' || t.type === 'bill') {
-            var d = new Date(t.date || t.timestamp);
-            if (isNaN(d.getTime())) return;
+            var d = typeof parseTxDate === 'function' ? parseTxDate(t.date || t.timestamp) : new Date(t.date || t.timestamp);
+            if (!d || isNaN(d.getTime())) return;
             var amount = t.amount || 0;
             if (d >= today) todayExpense += amount;
             if (d >= weekStart) weekExpense += amount;
@@ -678,8 +659,8 @@ function getSmartBalancePrediction(balance, meterId, transactions, monthlyAvgExp
     var recentUnitsList = [];
     (transactions || []).forEach(function(t) {
         if ((t.type === 'bill' || t.type === 'electricity_bill') && Number(t.units) > 0) {
-            var d = new Date(t.date || t.timestamp);
-            if (!isNaN(d.getTime()) && (now.getTime() - d.getTime()) <= 14 * 24 * 60 * 60 * 1000) {
+            var d = typeof parseTxDate === 'function' ? parseTxDate(t.date || t.timestamp) : new Date(t.date || t.timestamp);
+            if (d && !isNaN(d.getTime()) && (now.getTime() - d.getTime()) <= 14 * 24 * 60 * 60 * 1000) {
                 recentUnitsList.push(Number(t.units));
             }
         }
@@ -1193,8 +1174,8 @@ function showDashboard() {
 
     (transactions || []).forEach(function(t) {
         if (t.type === 'bill' || t.type === 'electricity_bill') {
-            var d = new Date(t.date || t.timestamp);
-            if (!isNaN(d.getTime())) {
+            var d = typeof parseTxDate === 'function' ? parseTxDate(t.date || t.timestamp) : new Date(t.date || t.timestamp);
+            if (d && !isNaN(d.getTime())) {
                 var amt = Number(t.amount) || 0;
                 if (d >= todayStart) todayExpense += amt;
                 if (d >= weekStart) weekExpense += amt;
@@ -1203,23 +1184,16 @@ function showDashboard() {
         }
     });
 
-    if (todayExpense === 0 && lastExpense > 0) todayExpense = lastExpense;
-    if (weekExpense === 0 && todayExpense > 0) weekExpense = todayExpense;
-    if (monthExpense === 0 && totalExpense > 0) monthExpense = totalExpense;
-
-    // Calculate Month Units for Slab Tracking
+    // Calculate Month Units for Slab Tracking (resets to 0 at start of every calendar month)
     var monthUnits = 0;
     (transactions || []).forEach(function(t) {
         if (t.type === 'bill' || t.type === 'electricity_bill') {
-            var d = new Date(t.date || t.timestamp);
-            if (!isNaN(d.getTime()) && d >= monthStart) {
+            var d = typeof parseTxDate === 'function' ? parseTxDate(t.date || t.timestamp) : new Date(t.date || t.timestamp);
+            if (d && !isNaN(d.getTime()) && d >= monthStart) {
                 monthUnits += (Number(t.units) || 0);
             }
         }
     });
-    if (monthUnits === 0 && totalKWH > 0) {
-        monthUnits = totalKWH;
-    }
 
     // 🔮 স্মার্ট ব্যালেন্স পূর্বাভাস ও ট্যারিফ স্ল্যাব ট্র্যাকার ক্যালকুলেশন
     var smartPrediction = getSmartBalancePrediction(balance, APP.activeMeterId, transactions, monthlyAvgExpense, monthUnits, APP.tariffRates);

@@ -433,8 +433,8 @@ function getActiveNotifications() {
 
     if (meterData && meterData.transactions) {
         meterData.transactions.forEach(function(t) {
-            var d = new Date(t.date || t.timestamp);
-            if (isNaN(d.getTime())) return;
+            var d = typeof parseTxDate === 'function' ? parseTxDate(t.date || t.timestamp) : new Date(t.date || t.timestamp);
+            if (!d || isNaN(d.getTime())) return;
             var tMonth = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
             if (tMonth === curMonth) {
                 if (t.type === 'electricity_bill' || t.type === 'bill') {
@@ -499,8 +499,8 @@ function getActiveNotifications() {
         var monthRecharges = 0;
 
         meterData.transactions.forEach(function(t) {
-            var d = new Date(t.date || t.timestamp);
-            if (isNaN(d.getTime())) return;
+            var d = typeof parseTxDate === 'function' ? parseTxDate(t.date || t.timestamp) : new Date(t.date || t.timestamp);
+            if (!d || isNaN(d.getTime())) return;
             var tMonth = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
             if (tMonth === curMonth) {
                 if (t.type === 'electricity_bill' || t.type === 'bill') {
@@ -551,7 +551,7 @@ function getActiveNotifications() {
         id: 'system_ver',
         type: 'info',
         icon: 'ℹ️',
-        title: L === 'en' ? 'App Version v2.5.4' : 'অ্যাপ সংস্করণ v2.5.4',
+        title: L === 'en' ? 'App Version v2.5.5' : 'অ্যাপ সংস্করণ v2.5.5',
         msg: L === 'en' ? 'Smart prepaid meter tracking is fully active and synchronized.' : 'স্মার্ট প্রিপেইড মিটার ট্র্যাকার এবং সরকারি ট্যারিফ রেট কার্যকর আছে।',
         time: L === 'en' ? 'Latest' : 'আপ-টু-ডেট'
     });

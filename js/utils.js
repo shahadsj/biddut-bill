@@ -924,7 +924,7 @@ function updateAllSidebarTexts() {
 }
 
 // ==================== SLAB BASED UNIT & RATE DETAILS ====================
-function calculateSlabDetailsFromAmount(amount, currentBalance, meterId) {
+function calculateSlabDetailsFromAmount(amount, currentBalance, meterId, targetDate) {
     var diffAmount = Math.abs(amount - currentBalance);
     if (diffAmount <= 0) {
         return { totalUnits: 0, slabsUsed: [], slabNames: '', rateTexts: '' };
@@ -933,15 +933,16 @@ function calculateSlabDetailsFromAmount(amount, currentBalance, meterId) {
     var meterData = APP.metersData ? APP.metersData[meterId] : null;
     var transactions = (meterData && meterData.transactions) ? meterData.transactions : [];
     
-    var now = new Date();
-    var currentMonth = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+    var refDate = targetDate ? parseTxDate(targetDate) : new Date();
+    if (!refDate || isNaN(refDate.getTime())) refDate = new Date();
+    var currentMonth = refDate.getFullYear() + '-' + String(refDate.getMonth() + 1).padStart(2, '0');
     
     var usedUnitsThisMonth = 0;
     for (var i = 0; i < transactions.length; i++) {
         var t = transactions[i];
         if (t.type === 'electricity_bill' || t.type === 'bill') {
-            var tDate = new Date(t.date || t.timestamp);
-            if (isNaN(tDate.getTime())) continue;
+            var tDate = parseTxDate(t.date || t.timestamp);
+            if (!tDate || isNaN(tDate.getTime())) continue;
             var tMonth = tDate.getFullYear() + '-' + String(tDate.getMonth() + 1).padStart(2, '0');
             if (tMonth === currentMonth) {
                 usedUnitsThisMonth += (t.units || 0);
@@ -1014,8 +1015,8 @@ function calculateSlabDetailsFromAmount(amount, currentBalance, meterId) {
 }
 
 // ==================== SLAB BASED UNIT CALCULATOR ====================
-function calculateUnitsFromAmount(amount, currentBalance, meterId) {
-    var details = calculateSlabDetailsFromAmount(amount, currentBalance, meterId);
+function calculateUnitsFromAmount(amount, currentBalance, meterId, targetDate) {
+    var details = calculateSlabDetailsFromAmount(amount, currentBalance, meterId, targetDate);
     return details.totalUnits;
 }
 
