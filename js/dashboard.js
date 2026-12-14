@@ -2638,9 +2638,10 @@ function initDashboardCharts(meterId, transactions, summary, monthExpense) {
                     x: {
                         grid: { display: false },
                         ticks: {
-                            autoSkip: true,
-                            maxTicksLimit: 10,
-                            font: { family: "'Noto Sans Bengali', sans-serif", size: 11 },
+                            autoSkip: false,
+                            maxRotation: 45,
+                            minRotation: 0,
+                            font: { family: "'Noto Sans Bengali', sans-serif", size: 10 },
                             color: '#64748b'
                         }
                     },
