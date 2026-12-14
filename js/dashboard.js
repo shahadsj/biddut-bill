@@ -274,6 +274,47 @@ function getRecentTransactions(meterId, count) {
         .slice(0, count || 5);
 }
 
+function getCurrentMonthBreakdown(meterId) {
+    const meterData = (typeof getMeterData === 'function') ? getMeterData(meterId) : (APP.metersData ? APP.metersData[meterId] : null);
+    if (!meterData) return { bill: 0, demand: 0, vat: 0, rebate: 0, totalCost: 0 };
+
+    var rawTx = meterData.transactions || [];
+    var transactions = Array.isArray(rawTx) ? rawTx : (typeof rawTx === 'object' ? Object.values(rawTx) : []);
+    var now = new Date();
+    var curYear = now.getFullYear();
+    var curMonth = now.getMonth();
+
+    var bill = 0, demand = 0, vat = 0, rebate = 0;
+    transactions.forEach(function(t) {
+        if (!t) return;
+        var d = typeof parseTxDate === 'function' ? parseTxDate(t.date || t.timestamp) : new Date(t.date || t.timestamp);
+        if (!d || isNaN(d.getTime())) return;
+        if (d.getFullYear() !== curYear || d.getMonth() !== curMonth) return;
+
+        if (t.type === 'electricity_bill' || t.type === 'bill') {
+            bill += (Number(t.amount) || 0);
+        } else if (t.type === 'recharge' && t.deductions) {
+            demand += (Number(t.deductions.demandCharge) || 0);
+            vat += (Number(t.deductions.vat) || 0);
+            rebate += (Number(t.deductions.rebate) || 0);
+        }
+    });
+
+    bill = Math.round(bill * 100) / 100;
+    demand = Math.round(demand * 100) / 100;
+    vat = Math.round(vat * 100) / 100;
+    rebate = Math.round(rebate * 100) / 100;
+    var totalCost = Math.round((bill + demand + vat) * 100) / 100;
+
+    return {
+        bill: bill,
+        demand: demand,
+        vat: vat,
+        rebate: rebate,
+        totalCost: totalCost
+    };
+}
+
 function getDemandVatRebateSummary(meterId) {
     const meterData = (typeof getMeterData === 'function') ? getMeterData(meterId) : (APP.metersData ? APP.metersData[meterId] : null);
     if (!meterData) return { totalDemand: 0, totalVat: 0, totalRebate: 0, totalNet: 0, rechargeCount: 0 };
@@ -1076,13 +1117,21 @@ function showDashboard() {
     const recentTx = getRecentTransactions(APP.activeMeterId, 5);
     
     const summary = getDemandVatRebateSummary(APP.activeMeterId);
-    var deductTotal = (summary.totalDemand || 0) + (summary.totalVat || 0) + (summary.totalRebate || 0);
-    var demandPct = deductTotal > 0 ? (((summary.totalDemand || 0) / deductTotal) * 100).toFixed(1) : '0.0';
-    var vatPct = deductTotal > 0 ? (((summary.totalVat || 0) / deductTotal) * 100).toFixed(1) : '0.0';
-    var rebatePct = deductTotal > 0 ? (((summary.totalRebate || 0) / deductTotal) * 100).toFixed(1) : '0.0';
+    const monthBreakdown = getCurrentMonthBreakdown(APP.activeMeterId);
+    var breakdownTotal = (monthBreakdown.bill || 0) + (monthBreakdown.demand || 0) + (monthBreakdown.vat || 0) + (monthBreakdown.rebate || 0);
+    var billPct = breakdownTotal > 0 ? (((monthBreakdown.bill || 0) / breakdownTotal) * 100).toFixed(1) : '0.0';
+    var demandPct = breakdownTotal > 0 ? (((monthBreakdown.demand || 0) / breakdownTotal) * 100).toFixed(1) : '0.0';
+    var vatPct = breakdownTotal > 0 ? (((monthBreakdown.vat || 0) / breakdownTotal) * 100).toFixed(1) : '0.0';
+    var rebatePct = breakdownTotal > 0 ? (((monthBreakdown.rebate || 0) / breakdownTotal) * 100).toFixed(1) : '0.0';
 
     const L = APP.language;
     const dateLocale = L === 'en' ? 'en-US' : 'bn-BD';
+    var curNow = new Date();
+    var chartMonthsEn = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    var chartMonthsBn = ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'];
+    var currentMonthBadge = L === 'en'
+        ? (chartMonthsEn[curNow.getMonth()] + ' ' + curNow.getFullYear())
+        : (chartMonthsBn[curNow.getMonth()] + ' ' + (typeof formatToBengaliNumerals === 'function' ? formatToBengaliNumerals(curNow.getFullYear()) : curNow.getFullYear()));
 
     function calculateDashboardTrends(meterId, monthlyAvgExpense, monthlyAvgKWH) {
         var defaultTrends = {
@@ -2108,6 +2157,7 @@ function showDashboard() {
                     <div class="chart-title">
                         <span class="chart-ico">📊</span>
                         <span>${L === 'en' ? 'Expense Summary' : 'খরচ সারাংশ'}</span>
+                        <span style="font-size: 11px; font-weight: 600; color: #6366f1; background: #eef2ff; padding: 2px 8px; border-radius: 999px; margin-left: 4px;">${currentMonthBadge}</span>
                     </div>
                     <button class="view-all-link" onclick="navigateTo('analytics')">
                         ${L === 'en' ? 'View All →' : 'সব দেখুন →'}
@@ -2124,6 +2174,7 @@ function showDashboard() {
                     <div class="chart-title">
                         <span class="chart-ico">🏷️</span>
                         <span>${L === 'en' ? 'Expense Breakdown' : 'খরচের ধরন'}</span>
+                        <span style="font-size: 11px; font-weight: 600; color: #6366f1; background: #eef2ff; padding: 2px 8px; border-radius: 999px; margin-left: 4px;">${currentMonthBadge}</span>
                     </div>
                     <button class="view-all-link" onclick="navigateTo('analytics')">
                         ${L === 'en' ? 'View All →' : 'সব দেখুন →'}
@@ -2137,10 +2188,15 @@ function showDashboard() {
                                 <span class="electric-spark-ico">⚡</span>
                                 <span>${L === 'en' ? 'Total Cost' : 'মোট খরচ'}</span>
                             </div>
-                            <div class="center-value">৳ ${(monthExpense || 223.05).toFixed(2)}</div>
+                            <div class="center-value">৳ ${monthBreakdown.totalCost.toFixed(2)}</div>
                         </div>
                     </div>
                     <div class="donut-legend-wrap">
+                        <div class="legend-row">
+                            <span class="legend-dot amber"></span>
+                            <span class="legend-name">${L === 'en' ? 'Electricity Bill' : 'বিদ্যুৎ বিল'}</span>
+                            <span class="legend-percent">${billPct}%</span>
+                        </div>
                         <div class="legend-row">
                             <span class="legend-dot purple"></span>
                             <span class="legend-name">${L === 'en' ? 'Demand Charge' : 'ডিমান্ড চার্জ'}</span>
@@ -2231,7 +2287,7 @@ function showDashboard() {
 
     // Render Chart.js interactive charts
     try {
-        initDashboardCharts(APP.activeMeterId, transactions, summary, monthExpense);
+        initDashboardCharts(APP.activeMeterId, transactions, monthBreakdown, monthExpense);
     } catch(err) {
         console.error('initDashboardCharts error:', err);
     }
@@ -2482,7 +2538,7 @@ function initDashboardCharts(meterId, transactions, summary, monthExpense) {
         window._dashCategoryChart = null;
     }
 
-    // 1. Line Chart: খরচ সারাংশ
+    // 1. Line Chart: খরচ সারাংশ (Full Current Month)
     var expenseCanvas = document.getElementById('dashboardExpenseChart');
     if (expenseCanvas) {
         var billTx = (transactions || []).filter(function(t) {
@@ -2491,7 +2547,7 @@ function initDashboardCharts(meterId, transactions, summary, monthExpense) {
 
         var labels = [];
         var dataPoints = [];
-        var isEn = (localStorage.getItem('language') === 'en');
+        var isEn = ((typeof APP !== 'undefined' && APP.language) ? APP.language : localStorage.getItem('language')) === 'en';
         var monthNamesBn = ['জানু', 'ফেব্রু', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টে', 'অক্টো', 'নবে', 'ডিসে'];
         var monthNamesEn = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
         var monthNames = isEn ? monthNamesEn : monthNamesBn;
@@ -2514,41 +2570,28 @@ function initDashboardCharts(meterId, transactions, summary, monthExpense) {
             }
         });
 
-        // Determine reference date (today, or newest transaction if in past/future)
-        var refDate = new Date();
-        if (billTx.length > 0) {
-            var latestTxDate = null;
-            billTx.forEach(function(t) {
-                var d = typeof parseTxDate === 'function' ? parseTxDate(t.date || t.timestamp) : new Date(t.date || t.timestamp);
-                if (d && !isNaN(d.getTime())) {
-                    if (!latestTxDate || d > latestTxDate) {
-                        latestTxDate = d;
-                    }
-                }
-            });
-            if (latestTxDate) {
-                var diffDays = (refDate.getTime() - latestTxDate.getTime()) / (1000 * 3600 * 24);
-                if (diffDays > 7 || latestTxDate > refDate) {
-                    refDate = new Date(latestTxDate);
-                }
+        // Full current calendar month (Day 1 to last day of month; null after today)
+        var now = new Date();
+        var curYear = now.getFullYear();
+        var curMonth = now.getMonth();
+        var todayDate = now.getDate();
+        var daysInMonth = new Date(curYear, curMonth + 1, 0).getDate();
+
+        for (var dayNum = 1; dayNum <= daysInMonth; dayNum++) {
+            var mStr = String(curMonth + 1).padStart(2, '0');
+            var dStr = String(dayNum).padStart(2, '0');
+            var key = curYear + '-' + mStr + '-' + dStr;
+
+            var dayLabel = isEn ? String(dayNum) : toBnDigits(dayNum);
+            var monthStr = monthNames[curMonth];
+            labels.push(dayLabel + ' ' + monthStr);
+
+            if (dayNum <= todayDate) {
+                var dayAmount = dailyExpenseMap[key] || 0;
+                dataPoints.push(Math.round(dayAmount * 100) / 100);
+            } else {
+                dataPoints.push(null);
             }
-        }
-
-        // Rolling last 7 days ending at refDate
-        for (var i = 6; i >= 0; i--) {
-            var dayDate = new Date(refDate);
-            dayDate.setDate(refDate.getDate() - i);
-            var y = dayDate.getFullYear();
-            var m = String(dayDate.getMonth() + 1).padStart(2, '0');
-            var day = String(dayDate.getDate()).padStart(2, '0');
-            var key = y + '-' + m + '-' + day;
-
-            var dayNum = dayDate.getDate();
-            var dayStr = isEn ? String(dayNum) : toBnDigits(dayNum);
-            var monthStr = monthNames[dayDate.getMonth()];
-            labels.push(dayStr + ' ' + monthStr);
-            var dayAmount = dailyExpenseMap[key] || 0;
-            dataPoints.push(Math.round(dayAmount * 100) / 100);
         }
 
         var ctx = expenseCanvas.getContext('2d');
@@ -2561,18 +2604,19 @@ function initDashboardCharts(meterId, transactions, summary, monthExpense) {
             data: {
                 labels: labels,
                 datasets: [{
-                    label: 'খরচ',
+                    label: isEn ? 'Expense' : 'খরচ',
                     data: dataPoints,
                     borderColor: '#7c3aed',
                     backgroundColor: gradient,
                     fill: true,
-                    tension: 0.45,
+                    tension: 0.4,
+                    spanGaps: false,
                     borderWidth: 2.5,
                     pointBackgroundColor: '#ffffff',
                     pointBorderColor: '#7c3aed',
                     pointBorderWidth: 2,
-                    pointRadius: 4.5,
-                    pointHoverRadius: 6.5
+                    pointRadius: 3.5,
+                    pointHoverRadius: 6
                 }]
             },
             options: {
@@ -2589,6 +2633,7 @@ function initDashboardCharts(meterId, transactions, summary, monthExpense) {
                         displayColors: false,
                         callbacks: {
                             label: function(c) {
+                                if (c.raw === null || c.raw === undefined) return '';
                                 return '৳ ' + Number(c.raw).toFixed(2);
                             }
                         }
@@ -2597,7 +2642,12 @@ function initDashboardCharts(meterId, transactions, summary, monthExpense) {
                 scales: {
                     x: {
                         grid: { display: false },
-                        ticks: { font: { family: "'Noto Sans Bengali', sans-serif", size: 11 }, color: '#64748b' }
+                        ticks: {
+                            autoSkip: true,
+                            maxTicksLimit: 10,
+                            font: { family: "'Noto Sans Bengali', sans-serif", size: 11 },
+                            color: '#64748b'
+                        }
                     },
                     y: {
                         beginAtZero: true,
@@ -2609,26 +2659,33 @@ function initDashboardCharts(meterId, transactions, summary, monthExpense) {
         });
     }
 
-    // 2. Donut Chart: খরচের ধরন
+    // 2. Donut Chart: খরচের ধরন (Current Month Breakdown)
     var catCanvas = document.getElementById('dashboardCategoryChart');
     if (catCanvas) {
-        var demand = (summary && summary.totalDemand > 0) ? summary.totalDemand : 0;
-        var vat = (summary && summary.totalVat > 0) ? summary.totalVat : 0;
-        var rebate = (summary && summary.totalRebate > 0) ? summary.totalRebate : 0;
-        var total = demand + vat + rebate;
+        var billCost = (summary && summary.bill > 0) ? summary.bill : 0;
+        var demand = (summary && summary.demand > 0) ? summary.demand : 0;
+        var vat = (summary && summary.vat > 0) ? summary.vat : 0;
+        var rebate = (summary && summary.rebate > 0) ? summary.rebate : 0;
+        var total = billCost + demand + vat + rebate;
 
         var catCtx = catCanvas.getContext('2d');
         var L = APP.language || 'bn';
+        var hasData = total > 0;
         window._dashCategoryChart = new Chart(catCtx, {
             type: 'doughnut',
             data: {
-                labels: [L === 'en' ? 'Demand Charge' : 'ডিমান্ড চার্জ', L === 'en' ? 'VAT' : 'ভ্যাট', L === 'en' ? 'Rebate' : 'রিবেট'],
+                labels: [
+                    L === 'en' ? 'Electricity Bill' : 'বিদ্যুৎ বিল',
+                    L === 'en' ? 'Demand Charge' : 'ডিমান্ড চার্জ',
+                    L === 'en' ? 'VAT' : 'ভ্যাট',
+                    L === 'en' ? 'Rebate' : 'রিবেট'
+                ],
                 datasets: [{
-                    data: [demand, vat, rebate],
-                    backgroundColor: ['#6366f1', '#06b6d4', '#10b981'],
+                    data: hasData ? [billCost, demand, vat, rebate] : [1],
+                    backgroundColor: hasData ? ['#f59e0b', '#6366f1', '#06b6d4', '#10b981'] : ['#e2e8f0'],
                     borderWidth: 3,
                     borderColor: '#ffffff',
-                    hoverOffset: 4
+                    hoverOffset: hasData ? 4 : 0
                 }]
             },
             options: {
@@ -2638,10 +2695,11 @@ function initDashboardCharts(meterId, transactions, summary, monthExpense) {
                 plugins: {
                     legend: { display: false },
                     tooltip: {
+                        enabled: hasData,
                         callbacks: {
                             label: function(ctx) {
                                 var val = Number(ctx.raw).toFixed(2);
-                                var pct = ((ctx.raw / total) * 100).toFixed(1);
+                                var pct = total > 0 ? ((ctx.raw / total) * 100).toFixed(1) : '0.0';
                                 return ctx.label + ': ৳ ' + val + ' (' + pct + '%)';
                             }
                         }

@@ -4648,6 +4648,7 @@ html, body {
     height: 10px;
     border-radius: 50%;
 }
+.legend-dot.amber { background: #f59e0b; }
 .legend-dot.purple { background: #6366f1; }
 .legend-dot.cyan { background: #06b6d4; }
 .legend-dot.green { background: #10b981; }
