@@ -1,5 +1,83 @@
 // ==================== TRANSACTIONS ====================
 
+function round2(n) {
+    return Math.round((Number(n) || 0) * 100) / 100;
+}
+
+function getTxDayKey(t) {
+    var d = typeof parseTxDate === 'function' ? parseTxDate(t.date || t.timestamp) : new Date(t.date || t.timestamp);
+    if (!d || isNaN(d.getTime())) return 0;
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+}
+
+function compareTxChronological(a, b) {
+    var dayDiff = getTxDayKey(a) - getTxDayKey(b);
+    if (dayDiff !== 0) return dayDiff;
+    var tsA = a.timestamp ? new Date(a.timestamp).getTime() : 0;
+    var tsB = b.timestamp ? new Date(b.timestamp).getTime() : 0;
+    if (!isNaN(tsA) && !isNaN(tsB) && tsA !== tsB) return tsA - tsB;
+    return String(a.id || '').localeCompare(String(b.id || ''));
+}
+
+function getLedgerBaseBalance(transactions, meterData) {
+    var list = Array.isArray(transactions) ? transactions : [];
+    if (list.length === 0) {
+        return round2((meterData && meterData.currentBalance) || 0);
+    }
+    var sorted = list.slice().sort(compareTxChronological);
+    var first = sorted[0];
+    if (first && first.balanceAfter !== undefined && first.balanceAfter !== null && !isNaN(Number(first.balanceAfter))) {
+        var firstDelta = (first.type === 'recharge')
+            ? ((first.deductions && first.deductions.netAmount !== undefined) ? round2(first.deductions.netAmount) : round2(first.amount))
+            : -round2(first.amount);
+        return round2(Number(first.balanceAfter) - firstDelta);
+    }
+    return round2((meterData && meterData.initialBalance) || 0);
+}
+
+function recalculateMeterLedger(transactions, baseBalance) {
+    var sorted = (Array.isArray(transactions) ? transactions.slice() : []).sort(compareTxChronological);
+    var runningBalance = round2(baseBalance || 0);
+    var totalRecharge = 0;
+    var totalExpended = 0;
+
+    for (var i = 0; i < sorted.length; i++) {
+        var t = sorted[i];
+        t.amount = round2(t.amount);
+        t.units = round2(t.units || 0);
+
+        if (t.type === 'recharge') {
+            var delta = (t.deductions && t.deductions.netAmount !== undefined)
+                ? round2(t.deductions.netAmount)
+                : t.amount;
+            runningBalance = round2(runningBalance + delta);
+            totalRecharge = round2(totalRecharge + t.amount);
+        } else {
+            runningBalance = round2(runningBalance - t.amount);
+            totalExpended = round2(totalExpended + t.amount);
+        }
+
+        t.balanceAfter = runningBalance;
+
+        if (t.description && typeof t.description === 'string') {
+            t.description = t.description.replace(/(\d+)\.(\d{2})\d+/g, '$1.$2');
+            t.description = t.description.replace(
+                /(New Balance|নতুন ব্যালেন্স):\s*[\d.]+(\s*(?:Taka|Tk|টাকা))?/gi,
+                function(match, label, unit) {
+                    return label + ': ' + runningBalance.toFixed(2) + (unit || '');
+                }
+            );
+        }
+    }
+
+    return {
+        transactions: sorted,
+        currentBalance: Math.max(0, runningBalance),
+        totalRecharge: totalRecharge,
+        totalExpended: totalExpended
+    };
+}
+
 function showTransactions() {
     // Auto-resolve activeMeterId if meters exist
     if (!APP.activeMeterId && APP.meters && APP.meters.length > 0) {
@@ -23,9 +101,7 @@ function showTransactions() {
     var txList = Array.isArray(rawTx) ? rawTx : (typeof rawTx === 'object' && rawTx ? Object.values(rawTx) : []);
 
     var transactions = txList.slice().sort(function(a, b) {
-        var dateA = a.date || a.timestamp || 0;
-        var dateB = b.date || b.timestamp || 0;
-        return new Date(dateB) - new Date(dateA);
+        return compareTxChronological(b, a);
     });
 
     var today = new Date().toISOString().split('T')[0];
@@ -193,11 +269,11 @@ function showAddTransactionForm(transactionId) {
         </div>
         <div class="form-group">
             <label>${L==='en'?'Amount (Taka)':'পরিমাণ (টাকা)'}</label>
-            <input type="number" class="form-control" id="transAmount" value="${transaction && transaction.amount ? transaction.amount : ''}" placeholder="${L==='en'?'Enter amount':'টাকার পরিমাণ'}" step="0.01">
+            <input type="number" class="form-control" id="transAmount" value="${transaction && transaction.amount !== undefined && transaction.amount !== null ? Number(transaction.amount).toFixed(2) : ''}" placeholder="${L==='en'?'Enter amount':'টাকার পরিমাণ'}" step="0.01">
         </div>
         <div class="form-group">
             <label>${L==='en'?'Units (optional)':'ইউনিট (ঐচ্ছিক)'}</label>
-            <input type="number" class="form-control" id="transUnits" value="${transaction && transaction.units ? transaction.units : ''}" placeholder="${L==='en'?'Enter units':'ইউনিট সংখ্যা'}" step="0.01">
+            <input type="number" class="form-control" id="transUnits" value="${transaction && transaction.units ? Number(transaction.units).toFixed(2) : ''}" placeholder="${L==='en'?'Enter units':'ইউনিট সংখ্যা'}" step="0.01">
         </div>
         <div class="form-group">
             <label>${L==='en'?'Date':'তারিখ'}</label>
@@ -205,7 +281,7 @@ function showAddTransactionForm(transactionId) {
         </div>
         <div class="form-group">
             <label>${L==='en'?'Description (optional)':'বিবরণ (ঐচ্ছিক)'}</label>
-            <input type="text" class="form-control" id="transDesc" value="${transaction && transaction.description ? transaction.description.replace(/"/g, '&quot;').replace(/'/g, '&#39;') : ''}" placeholder="${L==='en'?'Description':'বিবরণ'}">
+            <input type="text" class="form-control" id="transDesc" value="${transaction && transaction.description ? transaction.description.replace(/(\d+)\.(\d{2})\d+/g, '$1.$2').replace(/"/g, '&quot;').replace(/'/g, '&#39;') : ''}" placeholder="${L==='en'?'Description':'বিবরণ'}">
         </div>
         <div style="display: flex; gap: 10px; margin-top: 20px;">
             <button class="btn" onclick="saveTransaction('${transactionId || ''}')">${L==='en'?'Save':'সংরক্ষণ'}</button>
@@ -223,11 +299,11 @@ function saveTransaction(transactionId) {
         return;
     }
 
-    var amount = parseFloat(document.getElementById('transAmount').value);
-    var units = parseFloat(document.getElementById('transUnits').value) || 0;
+    var amount = round2(parseFloat(document.getElementById('transAmount').value));
+    var units = round2(parseFloat(document.getElementById('transUnits').value) || 0);
     var type = document.getElementById('transType').value;
     var date = document.getElementById('transDate').value;
-    var description = document.getElementById('transDesc').value;
+    var description = (document.getElementById('transDesc').value || '').trim();
 
     if (!amount || amount <= 0) {
         showToast(L === 'en' ? 'Please enter a valid amount' : 'সঠিক পরিমাণ লিখুন', 'error');
@@ -245,71 +321,122 @@ function saveTransaction(transactionId) {
         return;
     }
 
-    var currentBalance = meterData.currentBalance || 0;
-    var totalRecharge = meterData.totalRecharge || 0;
-    var totalExpended = meterData.totalExpended || 0;
     var transactions = meterData.transactions ? JSON.parse(JSON.stringify(meterData.transactions)) : [];
+    var baseBalance = getLedgerBaseBalance(transactions, meterData);
 
-    // If editing, reverse old transaction
+    var oldTrans = null;
+    var oldIndex = -1;
     if (transactionId) {
-        var oldIndex = -1;
         for (var i = 0; i < transactions.length; i++) {
             if (String(transactions[i].id) === String(transactionId)) {
                 oldIndex = i;
+                oldTrans = transactions[i];
                 break;
             }
         }
-        if (oldIndex !== -1) {
-            var oldTrans = transactions[oldIndex];
-            if (oldTrans.type === 'recharge') {
-                currentBalance -= oldTrans.amount;
-                totalRecharge -= oldTrans.amount;
-            } else {
-                currentBalance += oldTrans.amount;
-                totalExpended -= oldTrans.amount;
+    }
+
+    // Preserve deductions/timestamp when editing existing transaction
+    var preservedDeductions = null;
+    var preservedIsFirst = false;
+    var preservedTimestamp = new Date().toISOString();
+    var preservedSlab = '';
+    var preservedRate = '';
+
+    if (oldTrans) {
+        preservedTimestamp = (oldTrans.date === date && oldTrans.timestamp) ? oldTrans.timestamp : new Date().toISOString();
+        preservedSlab = oldTrans.slab || '';
+        preservedRate = oldTrans.rate || '';
+
+        // If editing a bill's amount without manually changing units, scale units proportionally
+        if (type !== 'recharge' && oldTrans.type !== 'recharge') {
+            var oldAmtRound = round2(oldTrans.amount);
+            var oldUnitsRound = round2(oldTrans.units || 0);
+            if (amount !== oldAmtRound && units === oldUnitsRound && oldAmtRound > 0 && oldUnitsRound > 0) {
+                units = round2(amount * (oldUnitsRound / oldAmtRound));
             }
-            transactions.splice(oldIndex, 1);
+        }
+
+        // If editing a monthly recharge that had deductions, recalculate VAT/Rebate/Net
+        if (type === 'recharge' && oldTrans.type === 'recharge' && oldTrans.deductions) {
+            preservedIsFirst = !!oldTrans.isFirstOfMonth;
+            var dcAmt = round2(oldTrans.deductions.demandCharge || 0);
+            var vatR = APP.settings.vatRate || 5;
+            var rebR = (APP.settings.rebateRate && APP.settings.rebateRate !== 0.85) ? APP.settings.rebateRate : 0.6;
+            var newVat = round2(amount * vatR / (100 + vatR));
+            var eligAmt = Math.max(0, round2(amount - dcAmt));
+            var newReb = round2(eligAmt * (rebR / 100));
+            var newNet = round2(amount - dcAmt - newVat + newReb);
+            preservedDeductions = {
+                demandCharge: dcAmt,
+                vat: newVat,
+                rebate: newReb,
+                netAmount: newNet
+            };
+        }
+
+        // Sync auto-generated description chips if user kept the structured description
+        if (description) {
+            var formattedEditDate = typeof formatAppDate === 'function' ? formatAppDate(date) : date;
+            description = description.replace(/(\d+)\.(\d{2})\d+/g, '$1.$2');
+            description = description.replace(
+                /(Electricity Bill|বিদ্যুৎ বিল|Monthly Recharge|মাসিক রিচার্জ|Balance Update \(Recharge\)|ব্যালেন্স আপডেট \(রিচার্জ\)|Recharge|রিচার্জ)\s*-\s*[\d.]+(\s*(?:Taka|Tk|টাকা))?/gi,
+                function(m, lbl, u) { return lbl + ' - ' + amount.toFixed(2) + (u || ''); }
+            );
+            description = description.replace(
+                /(Units|ইউনিট):\s*[\d.]+(\s*kWh)?/gi,
+                function(m, lbl, u) { return lbl + ': ' + units.toFixed(2) + (u || ''); }
+            );
+            if (preservedDeductions) {
+                description = description
+                    .replace(/(VAT|ভ্যাট):\s*[\d.]+(\s*(?:Taka|Tk|টাকা))?/gi, function(m, l, u) { return l + ': ' + preservedDeductions.vat.toFixed(2) + (u || ''); })
+                    .replace(/(Rebate|রিবেট):\s*[\d.]+(\s*(?:Taka|Tk|টাকা))?/gi, function(m, l, u) { return l + ': ' + preservedDeductions.rebate.toFixed(2) + (u || ''); })
+                    .replace(/(Net|নেট):\s*[\d.]+(\s*(?:Taka|Tk|টাকা))?/gi, function(m, l, u) { return l + ': ' + preservedDeductions.netAmount.toFixed(2) + (u || ''); });
+            }
+            description = description.replace(/📅\s*[^|]+/g, '📅 ' + formattedEditDate);
         }
     }
 
-    // Calculate new balance
-    var balanceAfter;
-    if (type === 'recharge') {
-        balanceAfter = currentBalance + amount;
-        totalRecharge += amount;
-    } else {
-        balanceAfter = currentBalance - amount;
-        totalExpended += amount;
-    }
-
-    // Create transaction object
     var transaction = {
         id: transactionId || Date.now().toString(),
         meterId: APP.activeMeterId,
         type: type,
         amount: amount,
         units: units,
-        balanceAfter: balanceAfter,
+        balanceAfter: 0,
         date: date,
-        description: description || (type === 'recharge' ? 
-            (L === 'en' ? 'Recharge' : 'রিচার্জ') + ' - ' + amount.toFixed(2) + ' ' + (L === 'en' ? 'Taka' : 'টাকা') : 
+        description: description || (type === 'recharge' ?
+            (L === 'en' ? 'Recharge' : 'রিচার্জ') + ' - ' + amount.toFixed(2) + ' ' + (L === 'en' ? 'Taka' : 'টাকা') :
             (L === 'en' ? 'Electricity Bill' : 'বিদ্যুৎ বিল') + ' - ' + amount.toFixed(2) + ' ' + (L === 'en' ? 'Taka' : 'টাকা')),
-        timestamp: new Date().toISOString()
+        timestamp: preservedTimestamp
     };
+    if (preservedSlab) transaction.slab = preservedSlab;
+    if (preservedRate) transaction.rate = preservedRate;
+    if (preservedDeductions) {
+        transaction.isFirstOfMonth = preservedIsFirst;
+        transaction.deductions = preservedDeductions;
+    }
 
-    // Add transaction
-    transactions.push(transaction);
+    if (oldIndex !== -1) {
+        transactions[oldIndex] = transaction;
+    } else {
+        transactions.push(transaction);
+    }
+
+    var ledger = recalculateMeterLedger(transactions, baseBalance);
+    var savedTx = ledger.transactions.find(function(t) { return String(t.id) === String(transaction.id); }) || transaction;
+    var balanceAfter = savedTx.balanceAfter;
 
     // Update meter data
     var updatedData = {
-        transactions: transactions,
-        currentBalance: balanceAfter,
-        totalRecharge: totalRecharge,
-        totalExpended: totalExpended,
+        transactions: ledger.transactions,
+        currentBalance: ledger.currentBalance,
+        totalRecharge: ledger.totalRecharge,
+        totalExpended: ledger.totalExpended,
         meterInfo: meterData.meterInfo,
         monthlyRecharges: meterData.monthlyRecharges || [],
         lastDemandChargeMonth: meterData.lastDemandChargeMonth || "",
-        initialBalance: meterData.initialBalance || 0,
+        initialBalance: baseBalance,
         lastUpdated: new Date().toISOString()
     };
 
@@ -370,45 +497,29 @@ function deleteTransaction(transactionId) {
         return;
     }
 
-    // ✅ ডিলিট করার আগে ব্যালেন্স নোট করুন
-    var beforeDeleteBalance = meterData.currentBalance || 0;
-    console.log('📊 Before delete balance:', beforeDeleteBalance);
-    console.log('📊 Transaction type:', transaction.type);
-    console.log('📊 Transaction amount:', transaction.amount);
+    var baseBalance = getLedgerBaseBalance(txs, meterData);
 
     // ✅ ট্রানজেকশন রিমুভ করুন
     var transactions = [];
     for (var i = 0; i < txs.length; i++) {
         if (i !== transactionIndex) {
-            transactions.push(txs[i]);
+            transactions.push(JSON.parse(JSON.stringify(txs[i])));
         }
     }
 
-    // ✅ সরাসরি ব্যালেন্স ক্যালকুলেট করুন (ডিমান্ড চার্জ, ভ্যাট, রিবেট ছাড়া)
-    var newBalance = beforeDeleteBalance;
-    if (transaction.type === 'recharge') {
-        // রিচার্জ ডিলিট করলে ব্যালেন্স কমবে
-        newBalance = beforeDeleteBalance - transaction.amount;
-    } else if (transaction.type === 'electricity_bill' || transaction.type === 'bill') {
-        // বিল ডিলিট করলে ব্যালেন্স বাড়বে
-        newBalance = beforeDeleteBalance + transaction.amount;
-    }
-
-    console.log('📊 New balance (direct calculation):', newBalance);
-
-    // ✅ টোটাল রি-ক্যালকুলেট করুন (শুধু টোটাল রিচার্জ এবং খরচের জন্য)
-    var totals = calculateTotals(transactions);
+    var ledger = recalculateMeterLedger(transactions, baseBalance);
+    var newBalance = ledger.currentBalance;
 
     // ✅ মিটার ডাটা আপডেট করুন
     var updatedData = {
-        transactions: transactions,
-        currentBalance: Math.max(0, newBalance),
-        totalRecharge: totals.totalRecharge,
-        totalExpended: totals.totalExpense,
+        transactions: ledger.transactions,
+        currentBalance: newBalance,
+        totalRecharge: ledger.totalRecharge,
+        totalExpended: ledger.totalExpended,
         meterInfo: meterData.meterInfo,
         monthlyRecharges: meterData.monthlyRecharges || [],
         lastDemandChargeMonth: meterData.lastDemandChargeMonth || "",
-        initialBalance: meterData.initialBalance || 0,
+        initialBalance: baseBalance,
         lastUpdated: new Date().toISOString()
     };
 
@@ -443,8 +554,8 @@ function calculateTotals(transactions) {
     }
     
     return {
-        totalRecharge: totalRecharge,
-        totalExpense: totalExpense
+        totalRecharge: round2(totalRecharge),
+        totalExpense: round2(totalExpense)
     };
 }
 
@@ -682,7 +793,7 @@ function updateBalance() {
     }
 
     var rawAmount = document.getElementById('quickBalanceAmount').value.trim();
-    var amount = parseFloat(rawAmount.replace(/,/g, ''));
+    var amount = round2(parseFloat(rawAmount.replace(/,/g, '')));
     var date = document.getElementById('quickBalanceDate').value;
 
     if (isNaN(amount) || amount === undefined || amount === null || amount < 0) {
@@ -702,13 +813,13 @@ function updateBalance() {
         return;
     }
 
-    var currentBalance = meterData.currentBalance || 0;
+    var currentBalance = round2(meterData.currentBalance || 0);
     var transactions = meterData.transactions ? JSON.parse(JSON.stringify(meterData.transactions)) : [];
 
     var dateObj = new Date(date);
     var formattedDate = typeof formatAppDate === 'function' ? formatAppDate(dateObj) : dateObj.toLocaleDateString(L === 'en' ? 'en-US' : 'bn-BD');
 
-    var diffAmount = Math.abs(amount - currentBalance);
+    var diffAmount = round2(Math.abs(amount - currentBalance));
     var estimatedUnits = 0;
     
     // ✅ শুধু খরচ হলে ইউনিট ক্যালকুলেট করুন (স্ল্যাব ভিত্তিক)
@@ -741,9 +852,9 @@ function updateBalance() {
         
         var updatedData = {
             transactions: transactions,
-            currentBalance: amount,
-            totalRecharge: (meterData.totalRecharge || 0) + rechargeAmount,
-            totalExpended: meterData.totalExpended || 0,
+            currentBalance: round2(amount),
+            totalRecharge: round2((meterData.totalRecharge || 0) + rechargeAmount),
+            totalExpended: round2(meterData.totalExpended || 0),
             meterInfo: meterData.meterInfo,
             monthlyRecharges: meterData.monthlyRecharges || [],
             lastDemandChargeMonth: meterData.lastDemandChargeMonth || "",
@@ -795,9 +906,9 @@ function updateBalance() {
         
         var updatedData = {
             transactions: transactions,
-            currentBalance: amount,
-            totalRecharge: meterData.totalRecharge || 0,
-            totalExpended: (meterData.totalExpended || 0) + spentAmount,
+            currentBalance: round2(amount),
+            totalRecharge: round2(meterData.totalRecharge || 0),
+            totalExpended: round2((meterData.totalExpended || 0) + spentAmount),
             meterInfo: meterData.meterInfo,
             monthlyRecharges: meterData.monthlyRecharges || [],
             lastDemandChargeMonth: meterData.lastDemandChargeMonth || "",
