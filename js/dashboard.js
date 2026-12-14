@@ -2570,14 +2570,13 @@ function initDashboardCharts(meterId, transactions, summary, monthExpense) {
             }
         });
 
-        // Full current calendar month (Day 1 to last day of month; null after today)
+        // Current calendar month day-by-day: Day 1 up to today
         var now = new Date();
         var curYear = now.getFullYear();
         var curMonth = now.getMonth();
         var todayDate = now.getDate();
-        var daysInMonth = new Date(curYear, curMonth + 1, 0).getDate();
 
-        for (var dayNum = 1; dayNum <= daysInMonth; dayNum++) {
+        for (var dayNum = 1; dayNum <= todayDate; dayNum++) {
             var mStr = String(curMonth + 1).padStart(2, '0');
             var dStr = String(dayNum).padStart(2, '0');
             var key = curYear + '-' + mStr + '-' + dStr;
@@ -2586,12 +2585,8 @@ function initDashboardCharts(meterId, transactions, summary, monthExpense) {
             var monthStr = monthNames[curMonth];
             labels.push(dayLabel + ' ' + monthStr);
 
-            if (dayNum <= todayDate) {
-                var dayAmount = dailyExpenseMap[key] || 0;
-                dataPoints.push(Math.round(dayAmount * 100) / 100);
-            } else {
-                dataPoints.push(null);
-            }
+            var dayAmount = dailyExpenseMap[key] || 0;
+            dataPoints.push(Math.round(dayAmount * 100) / 100);
         }
 
         var ctx = expenseCanvas.getContext('2d');
