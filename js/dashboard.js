@@ -2594,8 +2594,54 @@ function initDashboardCharts(meterId, transactions, summary, monthExpense) {
         gradient.addColorStop(0, 'rgba(124, 58, 237, 0.22)');
         gradient.addColorStop(1, 'rgba(124, 58, 237, 0.0)');
 
+        var verticalDropLinePlugin = {
+            id: 'verticalDropLine',
+            beforeDatasetsDraw: function(chart) {
+                var meta = chart.getDatasetMeta(0);
+                var yScale = chart.scales && chart.scales.y;
+                if (!meta || !meta.data || !yScale) return;
+
+                var c = chart.ctx;
+                var baseY = yScale.getPixelForValue(0);
+                c.save();
+
+                for (var idx = 0; idx < meta.data.length; idx++) {
+                    var pt = meta.data[idx];
+                    if (!pt || pt.skip) continue;
+                    var rawVal = chart.data.datasets[0].data[idx];
+                    if (rawVal === null || rawVal === undefined || rawVal <= 0) continue;
+                    if (pt.y >= baseY - 2) continue;
+
+                    var grad = c.createLinearGradient(pt.x, pt.y, pt.x, baseY);
+                    grad.addColorStop(0, 'rgba(124, 58, 237, 0.42)');
+                    grad.addColorStop(1, 'rgba(124, 58, 237, 0.06)');
+
+                    // Soft outer shadow
+                    c.beginPath();
+                    c.setLineDash([]);
+                    c.strokeStyle = 'rgba(124, 58, 237, 0.10)';
+                    c.lineWidth = 4;
+                    c.moveTo(pt.x, pt.y + 3);
+                    c.lineTo(pt.x, baseY);
+                    c.stroke();
+
+                    // Crisp inner dashed stem
+                    c.beginPath();
+                    c.setLineDash([3, 3]);
+                    c.strokeStyle = grad;
+                    c.lineWidth = 1.5;
+                    c.moveTo(pt.x, pt.y + 3);
+                    c.lineTo(pt.x, baseY);
+                    c.stroke();
+                }
+
+                c.restore();
+            }
+        };
+
         window._dashExpenseChart = new Chart(ctx, {
             type: 'line',
+            plugins: [verticalDropLinePlugin],
             data: {
                 labels: labels,
                 datasets: [{
