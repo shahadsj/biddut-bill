@@ -154,7 +154,10 @@ function getLastExpense(meterId) {
     if (!meterData || !meterData.transactions) return 0;
     var bills = meterData.transactions
         .filter(function(t) { return t.type === 'electricity_bill' || t.type === 'bill'; })
-        .sort(function(a, b) { return new Date(b.date || b.timestamp) - new Date(a.date || a.timestamp); });
+        .sort(function(a, b) {
+            if (typeof compareTxChronological === 'function') return compareTxChronological(b, a);
+            return parseTxDate(b.date || b.timestamp) - parseTxDate(a.date || a.timestamp);
+        });
     return bills.length > 0 ? bills[0].amount : 0;
 }
 
@@ -162,7 +165,11 @@ function getRecentTransactions(meterId, count) {
     var meterData = APP.metersData[meterId];
     if (!meterData || !meterData.transactions) return [];
     return meterData.transactions
-        .sort(function(a, b) { return new Date(b.date || b.timestamp) - new Date(a.date || a.timestamp); })
+        .slice()
+        .sort(function(a, b) {
+            if (typeof compareTxChronological === 'function') return compareTxChronological(b, a);
+            return parseTxDate(b.date || b.timestamp) - parseTxDate(a.date || a.timestamp);
+        })
         .slice(0, count || 5);
 }
 

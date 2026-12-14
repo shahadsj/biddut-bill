@@ -140,7 +140,8 @@ function getMonthlyAvgExpense(meterId) {
 
     const monthMap = {};
     transactions.forEach(t => {
-        const d = new Date(t.date || t.timestamp);
+        const d = typeof parseTxDate === 'function' ? parseTxDate(t.date || t.timestamp) : new Date(t.date || t.timestamp);
+        if (!d || isNaN(d.getTime())) return;
         const key = d.getFullYear() + '-' + d.getMonth();
         if (!monthMap[key]) monthMap[key] = 0;
         monthMap[key] += (Number(t.amount) || 0);
@@ -161,7 +162,8 @@ function getMonthlyAvgKWH(meterId) {
 
     const monthMap = {};
     transactions.forEach(t => {
-        const d = new Date(t.date || t.timestamp);
+        const d = typeof parseTxDate === 'function' ? parseTxDate(t.date || t.timestamp) : new Date(t.date || t.timestamp);
+        if (!d || isNaN(d.getTime())) return;
         const key = d.getFullYear() + '-' + d.getMonth();
         if (!monthMap[key]) monthMap[key] = 0;
         monthMap[key] += (Number(t.units) || 0);
@@ -247,7 +249,12 @@ function getLastExpense(meterId) {
     var txList = Array.isArray(rawTx) ? rawTx : (typeof rawTx === 'object' ? Object.values(rawTx) : []);
     const bills = txList
         .filter(t => t && (t.type === 'electricity_bill' || t.type === 'bill'))
-        .sort((a, b) => new Date(b.date || b.timestamp) - new Date(a.date || a.timestamp));
+        .sort((a, b) => {
+            if (typeof compareTxChronological === 'function') return compareTxChronological(b, a);
+            var dA = typeof parseTxDate === 'function' ? parseTxDate(a.date || a.timestamp) : new Date(a.date || a.timestamp);
+            var dB = typeof parseTxDate === 'function' ? parseTxDate(b.date || b.timestamp) : new Date(b.date || b.timestamp);
+            return dB - dA;
+        });
     return bills.length > 0 ? (Number(bills[0].amount) || 0) : 0;
 }
 
@@ -258,7 +265,12 @@ function getRecentTransactions(meterId, count) {
     var txList = Array.isArray(rawTx) ? rawTx : (typeof rawTx === 'object' ? Object.values(rawTx) : []);
     return txList
         .slice()
-        .sort((a, b) => new Date(b.date || b.timestamp) - new Date(a.date || a.timestamp))
+        .sort((a, b) => {
+            if (typeof compareTxChronological === 'function') return compareTxChronological(b, a);
+            var dA = typeof parseTxDate === 'function' ? parseTxDate(a.date || a.timestamp) : new Date(a.date || a.timestamp);
+            var dB = typeof parseTxDate === 'function' ? parseTxDate(b.date || b.timestamp) : new Date(b.date || b.timestamp);
+            return dB - dA;
+        })
         .slice(0, count || 5);
 }
 
@@ -2492,8 +2504,8 @@ function initDashboardCharts(meterId, transactions, summary, monthExpense) {
         // Aggregate real daily expenses (YYYY-MM-DD)
         var dailyExpenseMap = {};
         billTx.forEach(function(t) {
-            var d = new Date(t.date || t.timestamp);
-            if (!isNaN(d.getTime())) {
+            var d = typeof parseTxDate === 'function' ? parseTxDate(t.date || t.timestamp) : new Date(t.date || t.timestamp);
+            if (d && !isNaN(d.getTime())) {
                 var y = d.getFullYear();
                 var m = String(d.getMonth() + 1).padStart(2, '0');
                 var day = String(d.getDate()).padStart(2, '0');
@@ -2507,8 +2519,8 @@ function initDashboardCharts(meterId, transactions, summary, monthExpense) {
         if (billTx.length > 0) {
             var latestTxDate = null;
             billTx.forEach(function(t) {
-                var d = new Date(t.date || t.timestamp);
-                if (!isNaN(d.getTime())) {
+                var d = typeof parseTxDate === 'function' ? parseTxDate(t.date || t.timestamp) : new Date(t.date || t.timestamp);
+                if (d && !isNaN(d.getTime())) {
                     if (!latestTxDate || d > latestTxDate) {
                         latestTxDate = d;
                     }

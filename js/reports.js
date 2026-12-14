@@ -230,8 +230,8 @@ function switchReportTab(tab) {
         
         transactions.forEach(function(t) {
             if (t.type !== 'recharge') return;
-            var d = new Date(t.date || t.timestamp);
-            if (isNaN(d.getTime())) return;
+            var d = typeof parseTxDate === 'function' ? parseTxDate(t.date || t.timestamp) : new Date(t.date || t.timestamp);
+            if (!d || isNaN(d.getTime())) return;
             var key = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
             if (!monthlyData[key]) {
                 var monthNames = L === 'en' ? 

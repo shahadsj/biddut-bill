@@ -248,7 +248,14 @@ function showAddTransactionForm(transactionId) {
     var transDate = defaultDate;
     if (transaction) {
         if (transaction.date) {
-            transDate = transaction.date;
+            if (/^\d{4}-\d{2}-\d{2}$/.test(String(transaction.date).trim())) {
+                transDate = String(transaction.date).trim();
+            } else if (typeof parseTxDate === 'function') {
+                var pd = parseTxDate(transaction.date);
+                if (pd && !isNaN(pd.getTime())) {
+                    transDate = pd.getFullYear() + '-' + String(pd.getMonth() + 1).padStart(2, '0') + '-' + String(pd.getDate()).padStart(2, '0');
+                }
+            }
         } else if (transaction.timestamp) {
             try {
                 transDate = new Date(transaction.timestamp).toISOString().split('T')[0];
@@ -690,8 +697,8 @@ function addMonthlyRecharge() {
     for (var i = 0; i < transactions.length; i++) {
         var t = transactions[i];
         if (t.type !== 'recharge') continue;
-        var td = new Date(t.date || t.timestamp);
-        if (isNaN(td.getTime())) continue;
+        var td = typeof parseTxDate === 'function' ? parseTxDate(t.date || t.timestamp) : new Date(t.date || t.timestamp);
+        if (!td || isNaN(td.getTime())) continue;
         var tk = td.getFullYear() + '-' + String(td.getMonth() + 1).padStart(2, '0');
         if (tk === monthKey && t.isFirstOfMonth === true) {
             hasDemandChargeThisMonth = true;
@@ -713,7 +720,7 @@ function addMonthlyRecharge() {
     var balanceAfter = Math.round((currentBalance + netAmount) * 100) / 100;
     totalRecharge += amount;
 
-    var dateObj = new Date(date);
+    var dateObj = typeof parseTxDate === 'function' ? parseTxDate(date) : new Date(date);
     var formattedDate = typeof formatAppDate === 'function' ? formatAppDate(dateObj) : dateObj.toLocaleDateString(L === 'en' ? 'en-US' : 'bn-BD');
 
     var descriptionParts = [];
@@ -816,7 +823,7 @@ function updateBalance() {
     var currentBalance = round2(meterData.currentBalance || 0);
     var transactions = meterData.transactions ? JSON.parse(JSON.stringify(meterData.transactions)) : [];
 
-    var dateObj = new Date(date);
+    var dateObj = typeof parseTxDate === 'function' ? parseTxDate(date) : new Date(date);
     var formattedDate = typeof formatAppDate === 'function' ? formatAppDate(dateObj) : dateObj.toLocaleDateString(L === 'en' ? 'en-US' : 'bn-BD');
 
     var diffAmount = round2(Math.abs(amount - currentBalance));
