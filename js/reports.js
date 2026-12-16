@@ -218,7 +218,7 @@ function switchReportTab(tab) {
     
     if (tab === 'monthly') {
         var vatRate = APP.settings.vatRate || 5;
-        var rebateRate = (APP.settings.rebateRate && APP.settings.rebateRate !== 0.85) ? APP.settings.rebateRate : 0.6;
+        var rebateRate = (APP.settings.rebateRate && APP.settings.rebateRate !== 0.85 && APP.settings.rebateRate !== 0.6) ? APP.settings.rebateRate : 1;
         var demandCharge = APP.settings.demandCharge || 210;
         var slabAnalysis = getMonthlySlabAnalysis(APP.activeMeterId);
         var monthlyData = {};
@@ -289,8 +289,8 @@ function switchReportTab(tab) {
                 
                 var dc = (m.totalDemand !== undefined && m.totalDemand !== null) ? m.totalDemand : (hasRecharge ? demandCharge : 0);
                 var vat = (m.totalVat !== undefined && m.totalVat !== null) ? m.totalVat : (hasRecharge ? Math.round((rechargeAmount * (vatRate / (100 + vatRate))) * 100) / 100 : 0);
-                var eligibleAmount = Math.max(0, rechargeAmount - dc);
-                var rebate = (m.totalRebate !== undefined && m.totalRebate !== null) ? m.totalRebate : (hasRecharge ? Math.round((eligibleAmount * (rebateRate / 100)) * 100) / 100 : 0);
+                var afterVat = Math.max(0, rechargeAmount - vat - dc);
+                var rebate = (m.totalRebate !== undefined && m.totalRebate !== null) ? m.totalRebate : (hasRecharge ? Math.round((afterVat * rebateRate / (100 + rebateRate)) * 100) / 100 : 0);
                 var netUsable = (m.totalNet !== undefined && m.totalNet !== null) ? m.totalNet : (hasRecharge ? Math.round((rechargeAmount - dc - vat + rebate) * 100) / 100 : 0);
 
                 var mc = getMonthColor(m.display);

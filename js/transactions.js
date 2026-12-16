@@ -369,10 +369,10 @@ function saveTransaction(transactionId) {
             preservedIsFirst = !!oldTrans.isFirstOfMonth;
             var dcAmt = round2(oldTrans.deductions.demandCharge || 0);
             var vatR = APP.settings.vatRate || 5;
-            var rebR = (APP.settings.rebateRate && APP.settings.rebateRate !== 0.85) ? APP.settings.rebateRate : 0.6;
+            var rebR = (APP.settings.rebateRate && APP.settings.rebateRate !== 0.85 && APP.settings.rebateRate !== 0.6) ? APP.settings.rebateRate : 1;
             var newVat = round2(amount * vatR / (100 + vatR));
-            var eligAmt = Math.max(0, round2(amount - dcAmt));
-            var newReb = round2(eligAmt * (rebR / 100));
+            var afterVat = Math.max(0, round2(amount - newVat - dcAmt));
+            var newReb = round2(afterVat * rebR / (100 + rebR));
             var newNet = round2(amount - dcAmt - newVat + newReb);
             preservedDeductions = {
                 demandCharge: dcAmt,
@@ -573,7 +573,7 @@ function recalculateBalance() {
     
     var transactions = meterData.transactions || [];
     var vatRate = APP.settings.vatRate || 5;
-    var rebateRate = (APP.settings.rebateRate && APP.settings.rebateRate !== 0.85) ? APP.settings.rebateRate : 0.6;
+    var rebateRate = (APP.settings.rebateRate && APP.settings.rebateRate !== 0.85 && APP.settings.rebateRate !== 0.6) ? APP.settings.rebateRate : 1;
     APP.settings.rebateRate = rebateRate;
     var demandCharge = APP.settings.demandCharge || 210;
     
@@ -624,9 +624,9 @@ function recalculateBalance() {
             
             // NBR / Utility standard: VAT is included in gross vending amount
             var vatDeduction = Math.round((t.amount * vatRate / (100 + vatRate)) * 100) / 100;
-            // Rebate is calculated on the amount eligible for energy consumption (amount after demand charge)
-            var eligibleAmount = Math.max(0, t.amount - dcAmount);
-            var rebateDeduction = Math.round((eligibleAmount * (rebateRate / 100)) * 100) / 100;
+            // DESCO Prepaid standard: Rebate is calculated on net energy amount after VAT & Demand Charge
+            var afterVat = Math.max(0, t.amount - vatDeduction - dcAmount);
+            var rebateDeduction = Math.round((afterVat * rebateRate / (100 + rebateRate)) * 100) / 100;
             
             var netAmount = Math.round((t.amount - dcAmount - vatDeduction + rebateDeduction) * 100) / 100;
             t.netCredit = netAmount;
@@ -687,7 +687,7 @@ function addMonthlyRecharge() {
     var transactions = meterData.transactions ? JSON.parse(JSON.stringify(meterData.transactions)) : [];
 
     var vatRate = APP.settings.vatRate || 5;
-    var rebateRate = (APP.settings.rebateRate && APP.settings.rebateRate !== 0.85) ? APP.settings.rebateRate : 0.6;
+    var rebateRate = (APP.settings.rebateRate && APP.settings.rebateRate !== 0.85 && APP.settings.rebateRate !== 0.6) ? APP.settings.rebateRate : 1;
     APP.settings.rebateRate = rebateRate;
     var demandCharge = APP.settings.demandCharge || 210;
 
@@ -713,12 +713,12 @@ function addMonthlyRecharge() {
     
     // NBR / Utility standard: VAT is included in gross vending amount
     var vatDeduction = Math.round((amount * vatRate / (100 + vatRate)) * 100) / 100;
-    // Rebate is calculated on the amount eligible for energy consumption (amount after demand charge)
-    var eligibleAmount = Math.max(0, amount - dcAmount);
-    var rebateDeduction = Math.round((eligibleAmount * (rebateRate / 100)) * 100) / 100;
+    // DESCO Prepaid standard: Rebate is calculated on net energy amount after VAT & Demand Charge
+    var afterVat = Math.max(0, amount - vatDeduction - dcAmount);
+    var rebateDeduction = Math.round((afterVat * rebateRate / (100 + rebateRate)) * 100) / 100;
     var netAmount = Math.round((amount - dcAmount - vatDeduction + rebateDeduction) * 100) / 100;
     var balanceAfter = Math.round((currentBalance + netAmount) * 100) / 100;
-    totalRecharge += amount;
+    totalRecharge = round2(totalRecharge + amount);
 
     var dateObj = typeof parseTxDate === 'function' ? parseTxDate(date) : new Date(date);
     var formattedDate = typeof formatAppDate === 'function' ? formatAppDate(dateObj) : dateObj.toLocaleDateString(L === 'en' ? 'en-US' : 'bn-BD');

@@ -12,7 +12,7 @@ const APP = {
     metersData: {},
     settings: {
         vatRate: 5,
-        rebateRate: 0.6,
+        rebateRate: 1,
         sanctionedLoad: 7,
         sanctionedTaka: 42,
         demandCharge: 294,
@@ -551,7 +551,7 @@ function getActiveNotifications() {
         id: 'system_ver',
         type: 'info',
         icon: 'ℹ️',
-        title: L === 'en' ? 'App Version v2.6.1' : 'অ্যাপ সংস্করণ v2.6.1',
+        title: L === 'en' ? 'App Version v2.6.2' : 'অ্যাপ সংস্করণ v2.6.2',
         msg: L === 'en' ? 'Smart prepaid meter tracking is fully active and synchronized.' : 'স্মার্ট প্রিপেইড মিটার ট্র্যাকার এবং সরকারি ট্যারিফ রেট কার্যকর আছে।',
         time: L === 'en' ? 'Latest' : 'আপ-টু-ডেট'
     });
@@ -1099,9 +1099,9 @@ function applySettings() {
     }
     updateAllSidebarTexts();
 
-    // ✅ সরকারি রিবেট রেট ০.৬% আপডেট (পুরনো ০.৮৫% থাকলে)
-    if (APP.settings && (APP.settings.rebateRate === 0.85 || !APP.settings.rebateRate)) {
-        APP.settings.rebateRate = 0.6;
+    // ✅ DESCO প্রিপেইড রিবেট রেট ১% আপডেট (পুরনো ০.৮৫% বা ০.৬% থাকলে)
+    if (APP.settings && (APP.settings.rebateRate === 0.85 || APP.settings.rebateRate === 0.6 || !APP.settings.rebateRate)) {
+        APP.settings.rebateRate = 1;
     }
 }
 

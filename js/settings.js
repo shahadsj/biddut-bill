@@ -1,8 +1,8 @@
 // ==================== SETTINGS ====================
 function showSettings() {
     var L = APP.language;
-    if (APP.settings.rebateRate === 0.85 || !APP.settings.rebateRate) {
-        APP.settings.rebateRate = 0.6;
+    if (APP.settings.rebateRate === 0.85 || APP.settings.rebateRate === 0.6 || !APP.settings.rebateRate) {
+        APP.settings.rebateRate = 1;
     }
     var sLoad = APP.settings.sanctionedLoad !== undefined ? APP.settings.sanctionedLoad : 7;
     var sTaka = APP.settings.sanctionedTaka !== undefined ? APP.settings.sanctionedTaka : 42;
@@ -105,7 +105,7 @@ function showSettings() {
                             '<div style="font-weight: 700; font-size: 16px; color: #1e293b;">'+(L==='en'?'Electricity Bill System':'বিদ্যুৎ বিল সিস্টেম')+'</div>',
                             '<div style="font-size: 13px; color: #64748b;">'+(L==='en'?'Smart Prepaid Meter & Expense Tracker':'স্মার্ট প্রিপেইড মিটার ও খরচ ট্র্যাকার')+'</div>',
                         '</div>',
-                        '<span style="background: linear-gradient(135deg, #667eea, #764ba2); color: white; padding: 6px 14px; border-radius: 20px; font-weight: 700; font-size: 13px; box-shadow: 0 2px 8px rgba(102,126,234,0.3);">v2.6.1</span>',
+                        '<span style="background: linear-gradient(135deg, #667eea, #764ba2); color: white; padding: 6px 14px; border-radius: 20px; font-weight: 700; font-size: 13px; box-shadow: 0 2px 8px rgba(102,126,234,0.3);">v2.6.2</span>',
                     '</div>',
                     '<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; font-size: 13px;">',
                         '<div><span style="color: #64748b;">'+(L==='en'?'Release Status: ':'রিলিজ স্ট্যাটাস: ')+'</span><strong style="color: #10b981;">'+(L==='en'?'Up to date (Latest)':'আপ-টু-ডেট (সর্বশেষ সংস্করণ)')+'</strong></div>',
@@ -191,7 +191,7 @@ function calculateDemandCharge() {
 function saveSettings() {
     var L = APP.language;
     APP.settings.vatRate = parseFloat(document.getElementById('vatRate').value) || 5;
-    APP.settings.rebateRate = parseFloat(document.getElementById('rebateRate').value) || 0.6;
+    APP.settings.rebateRate = parseFloat(document.getElementById('rebateRate').value) || 1;
     
     var load = parseFloat(document.getElementById('sanctionedLoad').value) || 0;
     var taka = parseFloat(document.getElementById('sanctionedTaka').value) || 0;

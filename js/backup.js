@@ -530,7 +530,7 @@ function clearAllData() {
         
         APP.settings = {
             vatRate: 5,
-            rebateRate: 0.6,
+            rebateRate: 1,
             sanctionedLoad: 7,
             sanctionedTaka: 42,
             demandCharge: 294,
