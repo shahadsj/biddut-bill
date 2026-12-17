@@ -115,6 +115,60 @@ function showAnalytics() {
     var hasData = transactions.length > 0;
     var taka = '৳';
 
+    // Same-period Month-to-Month Comparison (Days 1..today of current month vs previous month)
+    var nowDt = new Date();
+    var curY = nowDt.getFullYear();
+    var curM = nowDt.getMonth();
+    var todayDay = nowDt.getDate();
+    var prevMDate = new Date(curY, curM - 1, 1);
+    var prevY = prevMDate.getFullYear();
+    var prevM = prevMDate.getMonth();
+
+    var curPeriodExp = 0, curPeriodKwh = 0, prevPeriodExp = 0, prevPeriodKwh = 0;
+    var weekdayTotals = [0, 0, 0, 0, 0, 0, 0];
+    var weekdayCounts = [0, 0, 0, 0, 0, 0, 0];
+
+    transactions.forEach(function(t) {
+        if (t.type !== 'electricity_bill' && t.type !== 'bill') return;
+        var d = typeof parseTxDate === 'function' ? parseTxDate(t.date || t.timestamp) : new Date(t.date || t.timestamp);
+        if (!d || isNaN(d.getTime())) return;
+        var amt = Number(t.amount) || 0;
+        var u = Number(t.units) || 0;
+        var y = d.getFullYear(), m = d.getMonth(), day = d.getDate();
+
+        if (day <= todayDay) {
+            if (y === curY && m === curM) {
+                curPeriodExp += amt;
+                curPeriodKwh += u;
+            } else if (y === prevY && m === prevM) {
+                prevPeriodExp += amt;
+                prevPeriodKwh += u;
+            }
+        }
+        var wd = d.getDay();
+        weekdayTotals[wd] += amt;
+        weekdayCounts[wd] += 1;
+    });
+
+    var expDiffPct = prevPeriodExp > 0 ? (((curPeriodExp - prevPeriodExp) / prevPeriodExp) * 100) : null;
+    var kwhDiffPct = prevPeriodKwh > 0 ? (((curPeriodKwh - prevPeriodKwh) / prevPeriodKwh) * 100) : null;
+    var mNamesEn = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    var mNamesBn = ['জানু','ফেব্রু','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টে','অক্টো','নভে','ডিসে'];
+    var curPeriodLabel = '1-' + todayDay + ' ' + (L === 'en' ? mNamesEn[curM] : mNamesBn[curM]);
+    var prevPeriodLabel = '1-' + todayDay + ' ' + (L === 'en' ? mNamesEn[prevM] : mNamesBn[prevM]);
+
+    var wdNamesEn = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+    var wdNamesBn = ['রবি','সোম','মঙ্গল','বুধ','বৃহঃ','শুক্র','শনি'];
+    var weekdayAvgs = weekdayTotals.map(function(tot, idx) {
+        return weekdayCounts[idx] > 0 ? (tot / weekdayCounts[idx]) : 0;
+    });
+    var maxWdAvg = Math.max.apply(null, weekdayAvgs) || 1;
+    var peakWdIdx = 0;
+    for (var wi = 1; wi < 7; wi++) {
+        if (weekdayAvgs[wi] > weekdayAvgs[peakWdIdx]) peakWdIdx = wi;
+    }
+    var peakWdName = L === 'en' ? wdNamesEn[peakWdIdx] : wdNamesBn[peakWdIdx];
+
     document.getElementById('pageContent').innerHTML = `
         <!-- TOP HEADER -->
         <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 20px 25px; border-radius: 16px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px;">
@@ -242,6 +296,63 @@ function showAnalytics() {
                 </div>
             </div>
 
+        </div>
+
+        <!-- SMART COMPARISON & WEEKDAY INSIGHTS ROW -->
+        <div class="analytics-charts-2col" style="margin-top: 20px;">
+            <!-- Same-Period Month-to-Month Comparison -->
+            <div style="background: white; border-radius: 14px; padding: 18px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); border-top: 4px solid #8b5cf6;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 8px;">
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <span style="font-size: 22px;">⚖️</span>
+                        <div>
+                            <div style="font-weight: 700; font-size: 15px; color: #2d3748;">${L === 'en' ? 'Month-to-Month Comparison' : 'গত মাস বনাম চলতি মাস'}</div>
+                            <div style="font-size: 11px; color: #888;">${prevPeriodLabel} vs ${curPeriodLabel}</div>
+                        </div>
+                    </div>
+                    ${expDiffPct !== null ? `<span style="font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: ${expDiffPct > 0 ? '#fee2e2' : '#dcfce7'}; color: ${expDiffPct > 0 ? '#dc2626' : '#16a34a'};">${expDiffPct > 0 ? '▲ +' : '▼ '}${expDiffPct.toFixed(1)}%</span>` : ''}
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                    <div style="background: #f8fafc; border-radius: 10px; padding: 12px; border: 1px solid #e2e8f0;">
+                        <div style="font-size: 11px; color: #64748b; font-weight: 600;">${prevPeriodLabel}</div>
+                        <div style="font-size: 17px; font-weight: 700; color: #334155; margin-top: 4px;">${taka} ${prevPeriodExp.toFixed(2)}</div>
+                        <div style="font-size: 12px; color: #6366f1; font-weight: 600;">${prevPeriodKwh.toFixed(2)} kWh</div>
+                    </div>
+                    <div style="background: #f5f3ff; border-radius: 10px; padding: 12px; border: 1px solid #ddd6fe;">
+                        <div style="font-size: 11px; color: #6d28d9; font-weight: 600;">${curPeriodLabel}</div>
+                        <div style="font-size: 17px; font-weight: 700; color: #4c1d95; margin-top: 4px;">${taka} ${curPeriodExp.toFixed(2)}</div>
+                        <div style="font-size: 12px; color: #7c3aed; font-weight: 600;">${curPeriodKwh.toFixed(2)} kWh ${kwhDiffPct !== null ? `(${kwhDiffPct > 0 ? '+' : ''}${kwhDiffPct.toFixed(1)}%)` : ''}</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Day-of-Week Usage Insight -->
+            <div style="background: white; border-radius: 14px; padding: 18px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); border-top: 4px solid #f59e0b;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 8px;">
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <span style="font-size: 22px;">📅</span>
+                        <div>
+                            <div style="font-weight: 700; font-size: 15px; color: #2d3748;">${L === 'en' ? 'Day-of-Week Usage' : 'সপ্তাহের দিন অনুযায়ী ব্যবহার'}</div>
+                            <div style="font-size: 11px; color: #888;">${L === 'en' ? 'Average daily bill by weekday' : 'বার অনুযায়ী দৈনিক গড় খরচ'}</div>
+                        </div>
+                    </div>
+                    <span style="font-size: 11.5px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: #fef3c7; color: #b45309;">🔥 ${L === 'en' ? 'Peak:' : 'সর্বোচ্চ:'} ${peakWdName} (${taka}${weekdayAvgs[peakWdIdx].toFixed(0)})</span>
+                </div>
+                <div style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; align-items: end; height: 90px; padding-top: 10px;">
+                    ${weekdayAvgs.map(function(avg, idx) {
+                        var hPct = maxWdAvg > 0 ? Math.max(8, Math.round((avg / maxWdAvg) * 100)) : 8;
+                        var isPeak = idx === peakWdIdx && avg > 0;
+                        var wLabel = L === 'en' ? wdNamesEn[idx] : wdNamesBn[idx];
+                        return `
+                            <div style="display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; justify-content: flex-end;" title="${wLabel}: ${taka}${avg.toFixed(2)}">
+                                <div style="font-size: 10px; font-weight: 600; color: ${isPeak ? '#d97706' : '#64748b'};">${avg > 0 ? avg.toFixed(0) : '-'}</div>
+                                <div style="width: 100%; max-width: 24px; height: ${Math.max(6, Math.round(hPct * 0.55))}px; border-radius: 6px 6px 3px 3px; background: ${isPeak ? 'linear-gradient(180deg, #f59e0b, #d97706)' : 'linear-gradient(180deg, #818cf8, #6366f1)'}; opacity: ${avg > 0 ? 1 : 0.25};"></div>
+                                <div style="font-size: 11px; font-weight: ${isPeak ? '700' : '500'}; color: ${isPeak ? '#b45309' : '#475569'};">${wLabel}</div>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            </div>
         </div>
 
         <!-- BOTTOM STATS -->

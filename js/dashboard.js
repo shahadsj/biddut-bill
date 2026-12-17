@@ -1263,6 +1263,18 @@ function showDashboard() {
     var smartPrediction = getSmartBalancePrediction(balance, APP.activeMeterId, transactions, monthlyAvgExpense, monthUnits, APP.tariffRates);
     var slabStatus = getSmartSlabJumpStatus(monthUnits, APP.activeMeterId, APP.tariffRates);
 
+    // 📈 Month-End Projection & Last Recharge Info
+    var daysInCurMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+    var projectedMonthKWH = dailyAvgData.dailyKWH > 0 ? (dailyAvgData.dailyKWH * daysInCurMonth) : 0;
+    var projectedMonthExpense = dailyAvgData.dailyExpense > 0 ? (dailyAvgData.dailyExpense * daysInCurMonth) : 0;
+    var rechargeList = (transactions || []).filter(function(t) { return t && t.type === 'recharge'; }).sort(function(a, b) {
+        if (typeof compareTxChronological === 'function') return compareTxChronological(b, a);
+        return (typeof parseTxDate === 'function' ? parseTxDate(b.date || b.timestamp) : new Date(b.date || b.timestamp)) - (typeof parseTxDate === 'function' ? parseTxDate(a.date || a.timestamp) : new Date(a.date || a.timestamp));
+    });
+    var lastRechargeTx = rechargeList.length > 0 ? rechargeList[0] : null;
+    var lastRechargeDateStr = lastRechargeTx ? (typeof formatAppDate === 'function' ? formatAppDate(lastRechargeTx.date || lastRechargeTx.timestamp) : (lastRechargeTx.date || '-')) : '';
+    var nextSlabExtraPerDay = (slabStatus.nextSlab && dailyAvgData.dailyKWH > 0) ? ((slabStatus.nextSlab.rate - slabStatus.currSlab.rate) * dailyAvgData.dailyKWH) : 0;
+
     function createStatCard(iconName, label, value, gradient, trend, subText, onClick) {
         trend = trend || { value: '0.0', direction: 'up' };
         var badgeHtml = '';
@@ -1810,6 +1822,12 @@ function showDashboard() {
                     </div>
                 </div>
 
+                ${projectedMonthExpense > 0 ? `
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; background: rgba(99, 102, 241, 0.08); border: 1px solid rgba(99, 102, 241, 0.18); border-radius: 10px; padding: 7px 12px; margin-bottom: 10px; font-size: 12px;">
+                    <span style="color: #4f46e5; font-weight: 600;">📈 ${L === 'en' ? 'Month-End Projection:' : 'মাস শেষে সম্ভাব্য মোট:'}</span>
+                    <span style="color: #1e293b; font-weight: 700;">~${formatToBengaliNumerals(projectedMonthKWH.toFixed(1))} kWh · ~৳${formatToBengaliNumerals(projectedMonthExpense.toFixed(0))}</span>
+                </div>` : ''}
+
                 <div class="smart-progress-wrap">
                     <div class="smart-progress-label">
                         <span>${smartPrediction.deficitDays > 0 ? (L === 'en' ? `Shortfall: ${smartPrediction.deficitDays} days` : `চলতি মাসে ঘাটতি: ${formatToBengaliNumerals(smartPrediction.deficitDays)} দিন`) : (L === 'en' ? `Covers this month + ${smartPrediction.extraDaysNextMonth} days next month` : `চলতি মাসের বাকি ${formatToBengaliNumerals(smartPrediction.daysRemainingInMonth)} দিন কভার্ড + আগামী মাসের ${formatToBengaliNumerals(smartPrediction.extraDaysNextMonth)} দিন`)}</span>
@@ -1849,7 +1867,7 @@ function showDashboard() {
                     <div class="smart-stat-box">
                         <div class="smart-stat-sub">${L === 'en' ? 'Slab Upper Limit' : 'স্ল্যাব সীমা'}</div>
                         <div class="smart-stat-val">${slabStatus.currSlab.range[1] !== null ? formatToBengaliNumerals(slabStatus.currSlab.range[1]) : '∞'} <span style="font-size: 13px; font-weight: 600;">KWh</span></div>
-                        <div class="smart-stat-date">${slabStatus.nextSlab ? (L === 'en' ? `Next: ৳${slabStatus.nextSlab.rate.toFixed(2)}/u` : `পরবর্তী: ৳${formatToBengaliNumerals(slabStatus.nextSlab.rate.toFixed(2))}/ইউনিট`) : (L === 'en' ? 'Max Tier' : 'সর্বোচ্চ স্তর')}</div>
+                        <div class="smart-stat-date">${slabStatus.nextSlab ? (L === 'en' ? `Next: ৳${slabStatus.nextSlab.rate.toFixed(2)}/u${nextSlabExtraPerDay > 0 ? ` (+৳${nextSlabExtraPerDay.toFixed(1)}/d)` : ''}` : `পরবর্তী: ৳${formatToBengaliNumerals(slabStatus.nextSlab.rate.toFixed(2))}/u${nextSlabExtraPerDay > 0 ? ` (+৳${formatToBengaliNumerals(nextSlabExtraPerDay.toFixed(1))}/দিন)` : ''}`) : (L === 'en' ? 'Max Tier' : 'সর্বোচ্চ স্তর')}</div>
                     </div>
                 </div>
 
@@ -1971,6 +1989,11 @@ function showDashboard() {
                         <div class="progress-bar-fill" style="width: ${balancePct.toFixed(1)}%; background: ${balanceProgressBg};"></div>
                     </div>
                 </div>
+                ${lastRechargeTx ? `
+                <div style="margin-top: 10px; display: inline-flex; align-items: center; gap: 6px; background: rgba(255, 255, 255, 0.16); backdrop-filter: blur(6px); padding: 4px 10px; border-radius: 999px; font-size: 11.5px; color: rgba(255, 255, 255, 0.95); font-weight: 500;">
+                    <span>🔋</span>
+                    <span>${L === 'en' ? 'Last Recharge:' : 'শেষ রিচার্জ:'} <strong>৳${Number(lastRechargeTx.amount || 0).toFixed(2)}</strong> (${lastRechargeDateStr})</span>
+                </div>` : ''}
             </div>
 
             <!-- সর্বশেষ খরচ (Mint Pastel Green Card) -->

@@ -107,6 +107,27 @@ function showTransactions() {
         ? getTransactionSlabProgressMap(txList, APP.tariffRates)
         : {};
 
+    // Calculate average bill amount for High/Low indicator & collect filter months
+    var billSum = 0, billCnt = 0;
+    var filterMonthMap = {};
+    var monthLabelsEn = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    var monthLabelsBn = ['জানু','ফেব্রু','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টে','অক্টো','নভে','ডিসে'];
+    transactions.forEach(function(t) {
+        if (t.type !== 'recharge' && Number(t.amount) > 0) {
+            billSum += Number(t.amount);
+            billCnt++;
+        }
+        var d = typeof parseTxDate === 'function' ? parseTxDate(t.date || t.timestamp) : new Date(t.date || t.timestamp);
+        if (d && !isNaN(d.getTime())) {
+            var mk = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+            if (!filterMonthMap[mk]) {
+                filterMonthMap[mk] = (L === 'en' ? monthLabelsEn[d.getMonth()] : monthLabelsBn[d.getMonth()]) + ' ' + d.getFullYear();
+            }
+        }
+    });
+    var avgBillAmt = billCnt > 0 ? (billSum / billCnt) : 0;
+    var filterMonthKeys = Object.keys(filterMonthMap).sort().reverse();
+
     var today = new Date().toISOString().split('T')[0];
     var activeMeter = (APP.meters || []).find(function(m) {
         return m.id === APP.activeMeterId || m.meterNumber === APP.activeMeterId || m.meterNo === APP.activeMeterId;
@@ -145,7 +166,15 @@ function showTransactions() {
                 
                 <!-- Monthly Recharge -->
                 <div style="background: linear-gradient(135deg, #e8f5e9, #c8e6c9); border-radius: 12px; padding: 20px; box-shadow: var(--shadow);">
-                    <h3 style="color: #2e7d32; margin-bottom: 15px; display: flex; align-items: center; gap: 8px; font-size: 18px;">💰 ${L==='en'?'Monthly Recharge':'মাসিক রিচার্জ'}</h3>
+                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 15px;">
+                        <h3 style="color: #2e7d32; margin: 0; display: flex; align-items: center; gap: 8px; font-size: 18px;">💰 ${L==='en'?'Monthly Recharge':'মাসিক রিচার্জ'}</h3>
+                        <button type="button" onclick="toggleDescoSmsBox()" style="background: #ffffff; color: #166534; border: 1px solid #86efac; border-radius: 8px; padding: 5px 10px; font-size: 12px; font-weight: 600; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,0.06);">📋 ${L==='en'?'Paste DESCO SMS':'DESCO SMS পেস্ট'}</button>
+                    </div>
+                    <div id="descoSmsBox" style="display: none; background: rgba(255,255,255,0.92); border: 1px dashed #22c55e; border-radius: 10px; padding: 10px; margin-bottom: 12px;">
+                        <label for="descoSmsInput" style="font-size: 12px; font-weight: 600; color: #166534; display: block; margin-bottom: 5px;">${L==='en'?'Paste your DESCO Prepaid SMS below:':'আপনার DESCO প্রিপেইড SMS এখানে পেস্ট করুন:'}</label>
+                        <textarea id="descoSmsInput" rows="3" oninput="parseDescoSmsInput()" placeholder="${L==='en'?'e.g. Vending Amt:1500.00,Enrg Cost:1442.71,Demand Charge:0,VAT:71.43,Rebate:-14.14':'যেমন: Vending Amt:1500.00,Enrg Cost:1442.71,VAT:71.43,Rebate:-14.14'}" style="width: 100%; border-radius: 8px; border: 1px solid #cbd5e1; padding: 8px; font-size: 12px; box-sizing: border-box; resize: vertical;"></textarea>
+                        <div id="descoSmsPreview" style="margin-top: 6px; font-size: 11.5px; font-weight: 600;"></div>
+                    </div>
                     <div class="form-group">
                         <label for="quickRechargeAmount" style="font-weight: 600; display: block; margin-bottom: 5px;">${L==='en'?'Recharge Amount':'রিচার্জের টাকার পরিমাণ'}</label>
                         <input type="number" class="form-control" id="quickRechargeAmount" placeholder="${L==='en'?'e.g. 500':'যেমন: 500'}" min="0" step="0.01" style="background: white;">
@@ -175,7 +204,22 @@ function showTransactions() {
             </div>
 
             <!-- All Transactions Table -->
-            <h3 style="margin-bottom: 15px; color: var(--text); font-size: 18px;">📋 ${L==='en'?'All Transactions':'সব ট্রানজেকশন'}</h3>
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;">
+                <h3 style="margin: 0; color: var(--text); font-size: 18px;">📋 ${L==='en'?'All Transactions':'সব ট্রানজেকশন'}</h3>
+                <span id="txFilteredCount" style="font-size: 12px; font-weight: 600; color: #6366f1; background: #eef2ff; padding: 3px 10px; border-radius: 999px;">${transactions.length} ${L==='en'?'records':'টি রেকর্ড'}</span>
+            </div>
+            <div class="tx-filter-bar" id="txFilterBar">
+                <input type="text" id="txSearchInput" class="tx-filter-search" oninput="filterTransactionsTable()" placeholder="🔍 ${L==='en'?'Search by amount, slab, date...':'টাকা, স্ল্যাব বা তারিখ দিয়ে খুঁজুন...'}">
+                <select id="txMonthFilter" onchange="filterTransactionsTable()">
+                    <option value="all">${L==='en'?'All Months':'সব মাস'}</option>
+                    ${filterMonthKeys.map(function(mk) { return '<option value="'+mk+'">'+filterMonthMap[mk]+'</option>'; }).join('')}
+                </select>
+                <select id="txTypeFilter" onchange="filterTransactionsTable()">
+                    <option value="all">${L==='en'?'All Types':'সব ধরন'}</option>
+                    <option value="bill">${L==='en'?'Electricity Bill':'বিদ্যুৎ বিল'}</option>
+                    <option value="recharge">${L==='en'?'Recharge':'রিচার্জ'}</option>
+                </select>
+            </div>
             <div class="table-container table-scroll-container">
                 <table class="transactions-full-table">
                     <thead>
@@ -193,6 +237,8 @@ function showTransactions() {
                         ${transactions.map(function(t) {
                             var dateStr = t.date || t.timestamp;
                             var displayDate = typeof formatAppDate === 'function' ? formatAppDate(dateStr) : (dateStr || '-');
+                            var txParsedD = typeof parseTxDate === 'function' ? parseTxDate(dateStr) : new Date(dateStr);
+                            var txMonthKey = (txParsedD && !isNaN(txParsedD.getTime())) ? (txParsedD.getFullYear() + '-' + String(txParsedD.getMonth() + 1).padStart(2, '0')) : '';
                             
                             // ✅ ইউনিট দেখান (যদি থাকে)
                             var unitsDisplay = (t.units !== undefined && t.units !== null && t.units > 0) ? t.units.toFixed(2) : '-';
@@ -206,12 +252,22 @@ function showTransactions() {
                             var typeLabel = isBill ? (L==='en'?'Bill':'বিল') : (L==='en'?'Recharge':'রিচার্জ');
                             var badgeClass = isBill ? 'badge-warning tx-badge-amber' : 'badge-success tx-badge-green';
                             var amountClass = isBill ? 'tx-amount-bill' : 'tx-amount-recharge';
+
+                            var usageBadgeHtml = '';
+                            if (isBill && avgBillAmt > 0 && Number(t.amount) > 0) {
+                                if (Number(t.amount) > avgBillAmt * 1.25) {
+                                    usageBadgeHtml = '<span class="tx-usage-badge tx-usage-high" title="'+(L==='en'?'Higher than average':'গড়ের চেয়ে বেশি')+'">▲</span>';
+                                } else if (Number(t.amount) < avgBillAmt * 0.75) {
+                                    usageBadgeHtml = '<span class="tx-usage-badge tx-usage-low" title="'+(L==='en'?'Lower than average':'গড়ের চেয়ে কম')+'">▼</span>';
+                                }
+                            }
+                            var searchHaystack = (displayDate + ' ' + typeLabel + ' ' + (t.amount || 0).toFixed(2) + ' ' + description).toLowerCase().replace(/"/g, '&quot;');
                             
                             return `
-                            <tr>
+                            <tr class="tx-data-row" data-month="${txMonthKey}" data-type="${isBill ? 'bill' : 'recharge'}" data-search="${searchHaystack}">
                                 <td class="tx-cell-date">${displayDate}</td>
                                 <td class="tx-cell-type"><span class="badge ${badgeClass}">${typeLabel}</span></td>
-                                <td class="tx-cell-amt ${amountClass}">${__('taka')} ${(t.amount || 0).toFixed(2)}</td>
+                                <td class="tx-cell-amt ${amountClass}">${__('taka')} ${(t.amount || 0).toFixed(2)}${usageBadgeHtml}</td>
                                 <td class="tx-cell-units">${unitsDisplay}</td>
                                 <td class="tx-cell-balance">${__('taka')} ${(t.balanceAfter || 0).toFixed(2)}</td>
                                 <td class="tx-cell-desc" title="${(description || '').replace(/"/g, '&quot;')}">${formatTxDescription(description, t, slabProgressMap[String(t.id)])}</td>
@@ -230,6 +286,92 @@ function showTransactions() {
             </div>
         </div>
     `;
+}
+
+function filterTransactionsTable() {
+    var L = APP.language || 'bn';
+    var q = (document.getElementById('txSearchInput') ? document.getElementById('txSearchInput').value : '').trim().toLowerCase();
+    var monthVal = document.getElementById('txMonthFilter') ? document.getElementById('txMonthFilter').value : 'all';
+    var typeVal = document.getElementById('txTypeFilter') ? document.getElementById('txTypeFilter').value : 'all';
+    var rows = document.querySelectorAll('.transactions-full-table tbody tr.tx-data-row');
+    var shown = 0;
+    for (var i = 0; i < rows.length; i++) {
+        var r = rows[i];
+        var m = r.getAttribute('data-month') || '';
+        var tp = r.getAttribute('data-type') || '';
+        var hay = r.getAttribute('data-search') || '';
+        var ok = (monthVal === 'all' || m === monthVal) &&
+                 (typeVal === 'all' || tp === typeVal) &&
+                 (!q || hay.indexOf(q) !== -1);
+        r.style.display = ok ? '' : 'none';
+        if (ok) shown++;
+    }
+    var countEl = document.getElementById('txFilteredCount');
+    if (countEl) {
+        countEl.textContent = shown + ' ' + (L === 'en' ? 'records' : 'টি রেকর্ড');
+    }
+}
+
+function toggleDescoSmsBox() {
+    var box = document.getElementById('descoSmsBox');
+    if (!box) return;
+    box.style.display = box.style.display === 'none' ? 'block' : 'none';
+    if (box.style.display === 'block') {
+        var inp = document.getElementById('descoSmsInput');
+        if (inp) inp.focus();
+    }
+}
+
+function parseDescoSmsInput() {
+    var L = APP.language || 'bn';
+    var raw = (document.getElementById('descoSmsInput') ? document.getElementById('descoSmsInput').value : '').trim();
+    var preview = document.getElementById('descoSmsPreview');
+    window._parsedDescoSms = null;
+    if (!raw) {
+        if (preview) preview.innerHTML = '';
+        return;
+    }
+
+    var amtMatch = raw.match(/(?:Vending\s*Amt|Amount)\s*:\s*(\d+(?:\.\d+)?)/i);
+    if (!amtMatch) {
+        if (preview) {
+            preview.style.color = '#dc2626';
+            preview.textContent = L === 'en' ? '⚠️ Could not detect Vending Amt from SMS.' : '⚠️ SMS থেকে টাকার পরিমাণ (Vending Amt) পাওয়া যায়নি।';
+        }
+        return;
+    }
+
+    var amount = round2(parseFloat(amtMatch[1]));
+    var dcMatch = raw.match(/Demand\s*Charge\s*:\s*(\d+(?:\.\d+)?)/i);
+    var vatMatch = raw.match(/VAT\s*:\s*(\d+(?:\.\d+)?)/i);
+    var rebMatch = raw.match(/Rebate\s*:\s*-?(\d+(?:\.\d+)?)/i);
+    var netMatch = raw.match(/Enrg\s*Cost\s*:\s*(\d+(?:\.\d+)?)/i);
+
+    var dc = dcMatch ? round2(parseFloat(dcMatch[1])) : null;
+    var vat = vatMatch ? round2(parseFloat(vatMatch[1])) : round2(amount * (APP.settings.vatRate || 5) / (100 + (APP.settings.vatRate || 5)));
+    var reb = rebMatch ? round2(parseFloat(rebMatch[1])) : round2(Math.max(0, amount - vat - (dc || 0)) * 1 / 101);
+    var net = netMatch ? round2(parseFloat(netMatch[1])) : round2(amount - (dc || 0) - vat + reb);
+
+    window._parsedDescoSms = {
+        amount: amount,
+        demandCharge: dc !== null ? dc : 0,
+        vat: vat,
+        rebate: reb,
+        netAmount: net
+    };
+
+    var amtInput = document.getElementById('quickRechargeAmount');
+    if (amtInput) amtInput.value = amount.toFixed(2);
+
+    if (preview) {
+        preview.style.color = '#15803d';
+        preview.innerHTML = '✅ ' + (L === 'en' ? 'Detected:' : 'শনাক্ত:') +
+            ' ৳' + amount.toFixed(2) +
+            ' | DC: ৳' + (dc !== null ? dc : 0).toFixed(2) +
+            ' | VAT: ৳' + vat.toFixed(2) +
+            ' | Rebate: ৳' + reb.toFixed(2) +
+            ' | Net: <strong>৳' + net.toFixed(2) + '</strong>';
+    }
 }
 
 function showAddTransactionForm(transactionId) {
@@ -720,6 +862,15 @@ function addMonthlyRecharge() {
     var afterVat = Math.max(0, amount - vatDeduction - dcAmount);
     var rebateDeduction = Math.round((afterVat * rebateRate / (100 + rebateRate)) * 100) / 100;
     var netAmount = Math.round((amount - dcAmount - vatDeduction + rebateDeduction) * 100) / 100;
+
+    // If user pasted an exact DESCO SMS matching this amount, use the SMS values directly
+    if (window._parsedDescoSms && round2(window._parsedDescoSms.amount) === round2(amount)) {
+        dcAmount = window._parsedDescoSms.demandCharge;
+        vatDeduction = window._parsedDescoSms.vat;
+        rebateDeduction = window._parsedDescoSms.rebate;
+        netAmount = window._parsedDescoSms.netAmount;
+        window._parsedDescoSms = null;
+    }
     var balanceAfter = Math.round((currentBalance + netAmount) * 100) / 100;
     totalRecharge = round2(totalRecharge + amount);
 
