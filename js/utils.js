@@ -1034,8 +1034,79 @@ function __(key) {
     return translations[key] || key;
 }
 
+// ==================== TRANSACTION SLAB PROGRESS MAP ====================
+function getSlabRemainingForUnits(unitsVal, tariffRates) {
+    var rates = (tariffRates && tariffRates.length > 0) ? tariffRates : [
+        { range: [0, 50], rate: 4.63, name: "Lifeline" },
+        { range: [51, 75], rate: 5.26, name: "1st Slab" },
+        { range: [76, 200], rate: 8.50, name: "2nd Slab" },
+        { range: [201, 300], rate: 9.10, name: "3rd Slab" },
+        { range: [301, 400], rate: 9.62, name: "4th Slab" },
+        { range: [401, 600], rate: 15.01, name: "5th Slab" },
+        { range: [601, null], rate: 17.35, name: "6th Slab" }
+    ];
+    var u = Math.max(0, Number(unitsVal) || 0);
+    for (var i = 0; i < rates.length; i++) {
+        var s = rates[i];
+        var max = s.range ? s.range[1] : null;
+        if (max === null || max === undefined) {
+            return { remaining: null, unlimited: true };
+        }
+        if (u <= max) {
+            return { remaining: Math.max(0, Math.round((max - u) * 100) / 100), unlimited: false };
+        }
+    }
+    return { remaining: null, unlimited: true };
+}
+
+function getTransactionSlabProgressMap(transactions, tariffRates) {
+    var map = {};
+    if (!Array.isArray(transactions) || transactions.length === 0) return map;
+
+    var sorted = transactions.slice().sort(function(a, b) {
+        if (typeof compareTxChronological === 'function') {
+            return compareTxChronological(a, b);
+        }
+        var dA = parseTxDate(a.date || a.timestamp);
+        var dB = parseTxDate(b.date || b.timestamp);
+        var diff = dA.getTime() - dB.getTime();
+        if (diff !== 0) return diff;
+        var tsA = a.timestamp ? new Date(a.timestamp).getTime() : 0;
+        var tsB = b.timestamp ? new Date(b.timestamp).getTime() : 0;
+        return tsA - tsB;
+    });
+
+    var monthlyUnits = {};
+    for (var i = 0; i < sorted.length; i++) {
+        var t = sorted[i];
+        if (!t || (t.type !== 'electricity_bill' && t.type !== 'bill')) continue;
+        var d = parseTxDate(t.date || t.timestamp);
+        if (!d || isNaN(d.getTime())) continue;
+        var monthKey = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+
+        var usedBefore = monthlyUnits[monthKey] || 0;
+        var txUnits = Math.max(0, Number(t.units) || 0);
+        var usedAfter = Math.round((usedBefore + txUnits) * 100) / 100;
+        monthlyUnits[monthKey] = usedAfter;
+
+        var beforeInfo = getSlabRemainingForUnits(usedBefore, tariffRates);
+        var afterInfo = getSlabRemainingForUnits(usedAfter, tariffRates);
+
+        if (t.id !== undefined && t.id !== null) {
+            map[String(t.id)] = {
+                beforeLeft: beforeInfo.remaining,
+                afterLeft: afterInfo.remaining,
+                beforeUnlimited: beforeInfo.unlimited,
+                afterUnlimited: afterInfo.unlimited,
+                monthUsedAfter: usedAfter
+            };
+        }
+    }
+    return map;
+}
+
 // ==================== TRANSACTION DESCRIPTION FORMATTER ====================
-function formatTxDescription(desc, tx) {
+function formatTxDescription(desc, tx, slabProgress) {
     if (!desc || desc === '-') return '-';
     // দশমিক ক্লিন করুন
     desc = desc.replace(/(\d+)\.(\d{2})\d+/g, '$1.$2');
@@ -1168,6 +1239,16 @@ function formatTxDescription(desc, tx) {
             }
             return '<span class="' + chipClass + '">' + part + '</span>';
         }).join(' ');
+        if (slabProgress && tx && (tx.type === 'electricity_bill' || tx.type === 'bill')) {
+            var leftLabel = L === 'en' ? 'Slab Left' : 'স্ল্যাব বাকি';
+            var beforeStr = slabProgress.beforeUnlimited ? '∞' : (slabProgress.beforeLeft !== null ? slabProgress.beforeLeft.toFixed(2) : '0.00');
+            var afterStr = slabProgress.afterUnlimited ? '∞' : (slabProgress.afterLeft !== null ? slabProgress.afterLeft.toFixed(2) : '0.00');
+            var valText = beforeStr + ' → ' + afterStr + ' kWh';
+            if (L !== 'en' && typeof convertEnglishToBangla === 'function') {
+                valText = convertEnglishToBangla(valText);
+            }
+            chipsHtml += ' <span class="tx-chip tx-chip-slab-left" title="' + (L === 'en' ? 'Remaining units in slab before → after this bill' : 'এই বিলের আগে → পরে স্ল্যাবে বাকি ইউনিট') + '">⏳ ' + leftLabel + ': ' + valText + '</span>';
+        }
         return '<div class="tx-desc-chips">' + chipsHtml + '</div>';
     }
     

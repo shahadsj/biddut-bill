@@ -1115,6 +1115,9 @@ function showDashboard() {
     const monthlyAvgKWH = getMonthlyAvgKWH(APP.activeMeterId);
     const dailyAvgData = getCurrentMonthDailyAvg(APP.activeMeterId);
     const recentTx = getRecentTransactions(APP.activeMeterId, 5);
+    const slabProgressMap = typeof getTransactionSlabProgressMap === 'function'
+        ? getTransactionSlabProgressMap(transactions, APP.tariffRates)
+        : {};
     
     const summary = getDemandVatRebateSummary(APP.activeMeterId);
     const monthBreakdown = getCurrentMonthBreakdown(APP.activeMeterId);
@@ -2265,7 +2268,7 @@ function showDashboard() {
                                 <td class="tx-cell-units">${t.units ? t.units.toFixed(2) : '-'}</td>
                                 <td class="tx-cell-balance">${__('taka')} ${(t.balanceAfter || 0).toFixed(2)}</td>
                                 <td class="tx-cell-desc" title="${(description || '').replace(/"/g, '&quot;')}">
-                                    ${formatTxDescription(description, t)}
+                                    ${formatTxDescription(description, t, slabProgressMap[String(t.id)])}
                                 </td>
                             </tr>
                             `;

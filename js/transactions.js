@@ -103,6 +103,9 @@ function showTransactions() {
     var transactions = txList.slice().sort(function(a, b) {
         return compareTxChronological(b, a);
     });
+    var slabProgressMap = typeof getTransactionSlabProgressMap === 'function'
+        ? getTransactionSlabProgressMap(txList, APP.tariffRates)
+        : {};
 
     var today = new Date().toISOString().split('T')[0];
     var activeMeter = (APP.meters || []).find(function(m) {
@@ -211,7 +214,7 @@ function showTransactions() {
                                 <td class="tx-cell-amt ${amountClass}">${__('taka')} ${(t.amount || 0).toFixed(2)}</td>
                                 <td class="tx-cell-units">${unitsDisplay}</td>
                                 <td class="tx-cell-balance">${__('taka')} ${(t.balanceAfter || 0).toFixed(2)}</td>
-                                <td class="tx-cell-desc" title="${(description || '').replace(/"/g, '&quot;')}">${formatTxDescription(description, t)}</td>
+                                <td class="tx-cell-desc" title="${(description || '').replace(/"/g, '&quot;')}">${formatTxDescription(description, t, slabProgressMap[String(t.id)])}</td>
                                 <td class="tx-cell-actions">
                                     <div class="tx-actions-wrap">
                                         <button class="tx-btn-action tx-btn-edit" onclick="editTransaction('${t.id}')" title="${L==='en'?'Edit':'এডিট'}">&#x270F;&#xFE0F; ${L==='en'?'Edit':'এডিট'}</button>
