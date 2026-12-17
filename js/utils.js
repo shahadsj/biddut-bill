@@ -1050,13 +1050,13 @@ function getSlabRemainingForUnits(unitsVal, tariffRates) {
         var s = rates[i];
         var max = s.range ? s.range[1] : null;
         if (max === null || max === undefined) {
-            return { remaining: null, unlimited: true };
+            return { remaining: null, unlimited: true, slabMax: null };
         }
         if (u <= max) {
-            return { remaining: Math.max(0, Math.round((max - u) * 100) / 100), unlimited: false };
+            return { remaining: Math.max(0, Math.round((max - u) * 100) / 100), unlimited: false, slabMax: max };
         }
     }
-    return { remaining: null, unlimited: true };
+    return { remaining: null, unlimited: true, slabMax: null };
 }
 
 function getTransactionSlabProgressMap(transactions, tariffRates) {
@@ -1096,6 +1096,7 @@ function getTransactionSlabProgressMap(transactions, tariffRates) {
             map[String(t.id)] = {
                 beforeLeft: beforeInfo.remaining,
                 afterLeft: afterInfo.remaining,
+                slabMax: afterInfo.slabMax,
                 beforeUnlimited: beforeInfo.unlimited,
                 afterUnlimited: afterInfo.unlimited,
                 monthUsedAfter: usedAfter
@@ -1207,7 +1208,7 @@ function formatTxDescription(desc, tx, slabProgress) {
     // পাইপ '|' বিভাজক থাকলে ব্যাজ/চিপ হিসেবে সাজান
     if (desc.indexOf('|') !== -1) {
         var parts = desc.split('|').map(function(p) { return p.trim(); }).filter(Boolean);
-        var chipsHtml = parts.map(function(part) {
+        var chipElements = parts.map(function(part) {
             var chipClass = 'tx-chip';
             if (part.indexOf('মাসিক রিচার্জ') !== -1 || part.indexOf('Monthly Recharge') !== -1) {
                 chipClass += ' tx-chip-primary';
@@ -1237,18 +1238,47 @@ function formatTxDescription(desc, tx, slabProgress) {
                     part = '📅 ' + formattedPartDate;
                 }
             }
-            return '<span class="' + chipClass + '">' + part + '</span>';
-        }).join(' ');
+            return { isDate: part.indexOf('📅') !== -1, html: '<span class="' + chipClass + '">' + part + '</span>' };
+        });
+
         if (slabProgress && tx && (tx.type === 'electricity_bill' || tx.type === 'bill')) {
-            var leftLabel = L === 'en' ? 'Slab Left' : 'স্ল্যাব বাকি';
-            var beforeStr = slabProgress.beforeUnlimited ? '∞' : (slabProgress.beforeLeft !== null ? slabProgress.beforeLeft.toFixed(2) : '0.00');
-            var afterStr = slabProgress.afterUnlimited ? '∞' : (slabProgress.afterLeft !== null ? slabProgress.afterLeft.toFixed(2) : '0.00');
-            var valText = beforeStr + ' → ' + afterStr + ' kWh';
-            if (L !== 'en' && typeof convertEnglishToBangla === 'function') {
-                valText = convertEnglishToBangla(valText);
+            var usedNumStr = (slabProgress.monthUsedAfter !== undefined ? slabProgress.monthUsedAfter : 0).toFixed(2);
+            var slabChipText = '';
+            if (slabProgress.afterUnlimited || !slabProgress.slabMax) {
+                slabChipText = L === 'en'
+                    ? ('⏳ Used: ' + usedNumStr + ' kWh')
+                    : ('⏳ ব্যবহৃত: ' + (typeof convertEnglishToBangla === 'function' ? convertEnglishToBangla(usedNumStr) : usedNumStr) + ' kWh');
+            } else {
+                var maxStr = String(slabProgress.slabMax);
+                var leftStr = (slabProgress.afterLeft !== null ? slabProgress.afterLeft : 0).toFixed(2);
+                if (L === 'en') {
+                    slabChipText = '⏳ Used: ' + usedNumStr + '/' + maxStr + ' (Left: ' + leftStr + ' kWh)';
+                } else {
+                    var bnNums = typeof convertEnglishToBangla === 'function'
+                        ? convertEnglishToBangla(usedNumStr + '/' + maxStr)
+                        : (usedNumStr + '/' + maxStr);
+                    var bnLeft = typeof convertEnglishToBangla === 'function'
+                        ? convertEnglishToBangla(leftStr)
+                        : leftStr;
+                    slabChipText = '⏳ ব্যবহৃত: ' + bnNums + ' (বাকি: ' + bnLeft + ' kWh)';
+                }
             }
-            chipsHtml += ' <span class="tx-chip tx-chip-slab-left" title="' + (L === 'en' ? 'Remaining units in slab before → after this bill' : 'এই বিলের আগে → পরে স্ল্যাবে বাকি ইউনিট') + '">⏳ ' + leftLabel + ': ' + valText + '</span>';
+            var slabChipObj = {
+                isDate: false,
+                html: '<span class="tx-chip tx-chip-slab-left" title="' + (L === 'en' ? 'Cumulative monthly units / slab limit (remaining units in slab)' : 'চলতি মাসের মোট ব্যবহার / স্ল্যাব সীমা (বাকি ইউনিট)') + '">' + slabChipText + '</span>'
+            };
+            var dateIdx = -1;
+            for (var ci = 0; ci < chipElements.length; ci++) {
+                if (chipElements[ci].isDate) { dateIdx = ci; break; }
+            }
+            if (dateIdx !== -1) {
+                chipElements.splice(dateIdx, 0, slabChipObj);
+            } else {
+                chipElements.push(slabChipObj);
+            }
         }
+
+        var chipsHtml = chipElements.map(function(c) { return c.html; }).join(' ');
         return '<div class="tx-desc-chips">' + chipsHtml + '</div>';
     }
     
