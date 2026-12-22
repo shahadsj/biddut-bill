@@ -114,6 +114,23 @@ function showAddMeterForm(meterId) {
             '<label>'+(L==='en'?'Phone Number':'ফোন নম্বর')+'</label>',
             '<input type="tel" class="form-control" id="phone" value="'+(meter?.phone || '')+'" placeholder="'+(L==='en'?'e.g. +8801XXXXXXXXX':'যেমন: +৮৮০১XXX-XXXXXX')+'">',
         '</div>',
+        '<div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; margin-bottom: 14px;">',
+            '<div style="font-size: 12.5px; font-weight: 700; color: #475569; margin-bottom: 10px;">⚡ '+(L==='en'?'Meter Billing Overrides (Optional — leave blank for default)':'মিটার ভিত্তিক চার্জ সেটিংস (ঐচ্ছিক — ফাঁকা রাখলে ডিফল্ট ব্যবহার হবে)')+'</div>',
+            '<div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;">',
+                '<div>',
+                    '<label style="font-size: 11px;">'+(L==='en'?'Demand Charge (৳)':'ডিমান্ড চার্জ (৳)')+'</label>',
+                    '<input type="number" class="form-control" id="meterDemandCharge" value="'+(meter && meter.demandCharge !== undefined && meter.demandCharge !== '' ? meter.demandCharge : '')+'" placeholder="210 / 84" step="0.01">',
+                '</div>',
+                '<div>',
+                    '<label style="font-size: 11px;">'+(L==='en'?'Meter Rent (৳)':'মিটার ভাড়া (৳)')+'</label>',
+                    '<input type="number" class="form-control" id="meterRentCharge" value="'+(meter && meter.meterRent !== undefined && meter.meterRent !== '' ? meter.meterRent : '')+'" placeholder="0 / 40" step="0.01">',
+                '</div>',
+                '<div>',
+                    '<label style="font-size: 11px;">'+(L==='en'?'Rebate (%)':'রিবেট (%)')+'</label>',
+                    '<input type="number" class="form-control" id="meterRebateRate" value="'+(meter && meter.rebateRate !== undefined && meter.rebateRate !== '' ? meter.rebateRate : '')+'" placeholder="1 / 0.5" step="0.01">',
+                '</div>',
+            '</div>',
+        '</div>',
         '<small style="color: var(--text-light);">* '+(L==='en'?'Required fields':'চিহ্নিত ফিল্ড আবশ্যক')+'</small>',
         '<div style="display: flex; gap: 10px; margin-top: 20px;">',
             '<button class="btn" onclick="saveMeter(\''+(meterId || '')+'\')">'+(L==='en'?'Save':'সংরক্ষণ')+'</button>',
@@ -134,6 +151,9 @@ function saveMeter(meterId) {
     var accountNumber = document.getElementById('accountNumber').value.trim();
     var address = document.getElementById('address').value.trim();
     var phone = document.getElementById('phone').value.trim();
+    var rawDc = document.getElementById('meterDemandCharge') ? document.getElementById('meterDemandCharge').value.trim() : '';
+    var rawMr = document.getElementById('meterRentCharge') ? document.getElementById('meterRentCharge').value.trim() : '';
+    var rawReb = document.getElementById('meterRebateRate') ? document.getElementById('meterRebateRate').value.trim() : '';
 
     if (!name) { showToast(L==='en'?'Enter meter name':'মিটারের নাম লিখুন', 'error'); return; }
     if (!meterNumber) { showToast(L==='en'?'Enter meter number':'মিটার নম্বর লিখুন', 'error'); return; }
@@ -159,6 +179,9 @@ function saveMeter(meterId) {
         address: address,
         phone: phone
     };
+    if (rawDc !== '' && !isNaN(parseFloat(rawDc))) meterData.demandCharge = parseFloat(rawDc);
+    if (rawMr !== '' && !isNaN(parseFloat(rawMr))) meterData.meterRent = parseFloat(rawMr);
+    if (rawReb !== '' && !isNaN(parseFloat(rawReb))) meterData.rebateRate = parseFloat(rawReb);
 
     if (meterId) {
         var index = APP.meters.findIndex(function(m) { return m.id === meterId; });

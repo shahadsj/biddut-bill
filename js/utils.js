@@ -1161,6 +1161,7 @@ function formatTxDescription(desc, tx, slabProgress) {
         desc = desc
             .replace(/বিদ্যুৎ বিল/g, 'Electricity Bill')
             .replace(/মাসিক রিচার্জ/g, 'Monthly Recharge')
+            .replace(/মিটার ভাড়া|মিটার ভাড়া/g, 'Meter Rent')
             .replace(/ডিমান্ড চার্জ/g, 'Demand Charge')
             .replace(/ভ্যাট/g, 'VAT')
             .replace(/রিবেট/g, 'Rebate')
@@ -1184,6 +1185,7 @@ function formatTxDescription(desc, tx, slabProgress) {
         desc = desc
             .replace(/Electricity Bill/gi, 'বিদ্যুৎ বিল')
             .replace(/Monthly Recharge/gi, 'মাসিক রিচার্জ')
+            .replace(/Meter Rent/gi, 'মিটার ভাড়া')
             .replace(/Demand Charge/gi, 'ডিমান্ড চার্জ')
             .replace(/VAT/gi, 'ভ্যাট')
             .replace(/Rebate/gi, 'রিবেট')
@@ -1214,7 +1216,7 @@ function formatTxDescription(desc, tx, slabProgress) {
                 chipClass += ' tx-chip-primary';
             } else if (part.indexOf('বিদ্যুৎ বিল') !== -1 || part.indexOf('Electricity Bill') !== -1 || part.indexOf('বিল') !== -1 || part.indexOf('Bill') !== -1 || part.indexOf('খরচ') !== -1 || part.indexOf('Expense') !== -1) {
                 chipClass += ' tx-chip-orange';
-            } else if (part.indexOf('ডিমান্ড চার্জ') !== -1 || part.indexOf('Demand Charge') !== -1) {
+            } else if (part.indexOf('ডিমান্ড চার্জ') !== -1 || part.indexOf('Demand Charge') !== -1 || part.indexOf('মিটার ভাড়া') !== -1 || part.indexOf('Meter Rent') !== -1) {
                 chipClass += ' tx-chip-orange';
             } else if (part.indexOf('ভ্যাট') !== -1 || part.indexOf('VAT') !== -1) {
                 chipClass += ' tx-chip-pink';

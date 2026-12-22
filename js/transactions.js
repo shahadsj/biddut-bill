@@ -168,11 +168,11 @@ function showTransactions() {
                 <div style="background: linear-gradient(135deg, #e8f5e9, #c8e6c9); border-radius: 12px; padding: 20px; box-shadow: var(--shadow);">
                     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 15px;">
                         <h3 style="color: #2e7d32; margin: 0; display: flex; align-items: center; gap: 8px; font-size: 18px;">💰 ${L==='en'?'Monthly Recharge':'মাসিক রিচার্জ'}</h3>
-                        <button type="button" onclick="toggleDescoSmsBox()" style="background: #ffffff; color: #166534; border: 1px solid #86efac; border-radius: 8px; padding: 5px 10px; font-size: 12px; font-weight: 600; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,0.06);">📋 ${L==='en'?'Paste DESCO SMS':'DESCO SMS পেস্ট'}</button>
+                        <button type="button" onclick="toggleDescoSmsBox()" style="background: #ffffff; color: #166534; border: 1px solid #86efac; border-radius: 8px; padding: 5px 10px; font-size: 12px; font-weight: 600; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,0.06);">📋 ${L==='en'?'Paste Recharge SMS':'রিচার্জ SMS পেস্ট'}</button>
                     </div>
                     <div id="descoSmsBox" style="display: none; background: rgba(255,255,255,0.92); border: 1px dashed #22c55e; border-radius: 10px; padding: 10px; margin-bottom: 12px;">
-                        <label for="descoSmsInput" style="font-size: 12px; font-weight: 600; color: #166534; display: block; margin-bottom: 5px;">${L==='en'?'Paste your DESCO Prepaid SMS below:':'আপনার DESCO প্রিপেইড SMS এখানে পেস্ট করুন:'}</label>
-                        <textarea id="descoSmsInput" rows="3" oninput="parseDescoSmsInput()" placeholder="${L==='en'?'e.g. Vending Amt:1500.00,Enrg Cost:1442.71,Demand Charge:0,VAT:71.43,Rebate:-14.14':'যেমন: Vending Amt:1500.00,Enrg Cost:1442.71,VAT:71.43,Rebate:-14.14'}" style="width: 100%; border-radius: 8px; border: 1px solid #cbd5e1; padding: 8px; font-size: 12px; box-sizing: border-box; resize: vertical;"></textarea>
+                        <label for="descoSmsInput" style="font-size: 12px; font-weight: 600; color: #166534; display: block; margin-bottom: 5px;">${L==='en'?'Paste your DESCO / WZPDCL Prepaid SMS below:':'আপনার DESCO / WZPDCL প্রিপেইড SMS এখানে পেস্ট করুন:'}</label>
+                        <textarea id="descoSmsInput" rows="3" oninput="parseDescoSmsInput()" placeholder="${L==='en'?'e.g. Vending Amt:2700.00,Enrg Cost:2460.02,Meter Rent 1P:40,Demand Charge:84,VAT:128.57,Rebate:-12.59':'যেমন: Vending Amt:2700.00,Enrg Cost:2460.02,Meter Rent 1P:40,Demand Charge:84,VAT:128.57,Rebate:-12.59'}" style="width: 100%; border-radius: 8px; border: 1px solid #cbd5e1; padding: 8px; font-size: 12px; box-sizing: border-box; resize: vertical;"></textarea>
                         <div id="descoSmsPreview" style="margin-top: 6px; font-size: 11.5px; font-weight: 600;"></div>
                     </div>
                     <div class="form-group">
@@ -324,7 +324,8 @@ function toggleDescoSmsBox() {
 
 function parseDescoSmsInput() {
     var L = APP.language || 'bn';
-    var raw = (document.getElementById('descoSmsInput') ? document.getElementById('descoSmsInput').value : '').trim();
+    var rawText = (document.getElementById('descoSmsInput') ? document.getElementById('descoSmsInput').value : '').trim();
+    var raw = rawText.replace(/[\r\n]+/g, ' ');
     var preview = document.getElementById('descoSmsPreview');
     window._parsedDescoSms = null;
     if (!raw) {
@@ -342,19 +343,22 @@ function parseDescoSmsInput() {
     }
 
     var amount = round2(parseFloat(amtMatch[1]));
+    var mrMatch = raw.match(/Meter\s*Rent(?:\s*1P|\s*3P)?\s*:\s*(\d+(?:\.\d+)?)/i);
     var dcMatch = raw.match(/Demand\s*Charge\s*:\s*(\d+(?:\.\d+)?)/i);
     var vatMatch = raw.match(/VAT\s*:\s*(\d+(?:\.\d+)?)/i);
     var rebMatch = raw.match(/Rebate\s*:\s*-?(\d+(?:\.\d+)?)/i);
     var netMatch = raw.match(/Enrg\s*Cost\s*:\s*(\d+(?:\.\d+)?)/i);
 
-    var dc = dcMatch ? round2(parseFloat(dcMatch[1])) : null;
+    var mr = mrMatch ? round2(parseFloat(mrMatch[1])) : 0;
+    var dc = dcMatch ? round2(parseFloat(dcMatch[1])) : 0;
     var vat = vatMatch ? round2(parseFloat(vatMatch[1])) : round2(amount * (APP.settings.vatRate || 5) / (100 + (APP.settings.vatRate || 5)));
-    var reb = rebMatch ? round2(parseFloat(rebMatch[1])) : round2(Math.max(0, amount - vat - (dc || 0)) * 1 / 101);
-    var net = netMatch ? round2(parseFloat(netMatch[1])) : round2(amount - (dc || 0) - vat + reb);
+    var reb = rebMatch ? round2(parseFloat(rebMatch[1])) : round2(Math.max(0, amount - vat - dc - mr) * 1 / 101);
+    var net = netMatch ? round2(parseFloat(netMatch[1])) : round2(amount - dc - mr - vat + reb);
 
     window._parsedDescoSms = {
         amount: amount,
-        demandCharge: dc !== null ? dc : 0,
+        demandCharge: dc,
+        meterRent: mr,
         vat: vat,
         rebate: reb,
         netAmount: net
@@ -367,7 +371,8 @@ function parseDescoSmsInput() {
         preview.style.color = '#15803d';
         preview.innerHTML = '✅ ' + (L === 'en' ? 'Detected:' : 'শনাক্ত:') +
             ' ৳' + amount.toFixed(2) +
-            ' | DC: ৳' + (dc !== null ? dc : 0).toFixed(2) +
+            (mr > 0 ? ' | Rent: ৳' + mr.toFixed(2) : '') +
+            ' | DC: ৳' + dc.toFixed(2) +
             ' | VAT: ৳' + vat.toFixed(2) +
             ' | Rebate: ৳' + reb.toFixed(2) +
             ' | Net: <strong>৳' + net.toFixed(2) + '</strong>';
@@ -513,14 +518,17 @@ function saveTransaction(transactionId) {
         if (type === 'recharge' && oldTrans.type === 'recharge' && oldTrans.deductions) {
             preservedIsFirst = !!oldTrans.isFirstOfMonth;
             var dcAmt = round2(oldTrans.deductions.demandCharge || 0);
+            var mrAmt = round2(oldTrans.deductions.meterRent || 0);
+            var activeM = (APP.meters || []).find(function(m) { return m.id === APP.activeMeterId; });
             var vatR = APP.settings.vatRate || 5;
-            var rebR = (APP.settings.rebateRate && APP.settings.rebateRate !== 0.85 && APP.settings.rebateRate !== 0.6) ? APP.settings.rebateRate : 1;
+            var rebR = (activeM && activeM.rebateRate !== undefined && activeM.rebateRate !== '') ? Number(activeM.rebateRate) : ((APP.settings.rebateRate && APP.settings.rebateRate !== 0.85 && APP.settings.rebateRate !== 0.6) ? APP.settings.rebateRate : 1);
             var newVat = round2(amount * vatR / (100 + vatR));
-            var afterVat = Math.max(0, round2(amount - newVat - dcAmt));
+            var afterVat = Math.max(0, round2(amount - newVat - dcAmt - mrAmt));
             var newReb = round2(afterVat * rebR / (100 + rebR));
-            var newNet = round2(amount - dcAmt - newVat + newReb);
+            var newNet = round2(amount - dcAmt - mrAmt - newVat + newReb);
             preservedDeductions = {
                 demandCharge: dcAmt,
+                meterRent: mrAmt,
                 vat: newVat,
                 rebate: newReb,
                 netAmount: newNet
@@ -717,10 +725,17 @@ function recalculateBalance() {
     if (!meterData) return;
     
     var transactions = meterData.transactions || [];
+    var activeMeter = (APP.meters || []).find(function(m) { return m.id === APP.activeMeterId; });
     var vatRate = APP.settings.vatRate || 5;
-    var rebateRate = (APP.settings.rebateRate && APP.settings.rebateRate !== 0.85 && APP.settings.rebateRate !== 0.6) ? APP.settings.rebateRate : 1;
-    APP.settings.rebateRate = rebateRate;
-    var demandCharge = APP.settings.demandCharge || 210;
+    var rebateRate = (activeMeter && activeMeter.rebateRate !== undefined && activeMeter.rebateRate !== '')
+        ? Number(activeMeter.rebateRate)
+        : ((APP.settings.rebateRate && APP.settings.rebateRate !== 0.85 && APP.settings.rebateRate !== 0.6) ? APP.settings.rebateRate : 1);
+    var demandCharge = (activeMeter && activeMeter.demandCharge !== undefined && activeMeter.demandCharge !== '')
+        ? Number(activeMeter.demandCharge)
+        : (APP.settings.demandCharge || 210);
+    var meterRentCharge = (activeMeter && activeMeter.meterRent !== undefined && activeMeter.meterRent !== '')
+        ? Number(activeMeter.meterRent)
+        : 0;
     
     // Sort transactions by date (oldest first)
     var sorted = transactions.slice().sort(function(a, b) {
@@ -831,10 +846,17 @@ function addMonthlyRecharge() {
     var totalRecharge = meterData.totalRecharge || 0;
     var transactions = meterData.transactions ? JSON.parse(JSON.stringify(meterData.transactions)) : [];
 
+    var activeMeter = (APP.meters || []).find(function(m) { return m.id === APP.activeMeterId; });
     var vatRate = APP.settings.vatRate || 5;
-    var rebateRate = (APP.settings.rebateRate && APP.settings.rebateRate !== 0.85 && APP.settings.rebateRate !== 0.6) ? APP.settings.rebateRate : 1;
-    APP.settings.rebateRate = rebateRate;
-    var demandCharge = APP.settings.demandCharge || 210;
+    var rebateRate = (activeMeter && activeMeter.rebateRate !== undefined && activeMeter.rebateRate !== '')
+        ? Number(activeMeter.rebateRate)
+        : ((APP.settings.rebateRate && APP.settings.rebateRate !== 0.85 && APP.settings.rebateRate !== 0.6) ? APP.settings.rebateRate : 1);
+    var demandCharge = (activeMeter && activeMeter.demandCharge !== undefined && activeMeter.demandCharge !== '')
+        ? Number(activeMeter.demandCharge)
+        : (APP.settings.demandCharge || 210);
+    var meterRentCharge = (activeMeter && activeMeter.meterRent !== undefined && activeMeter.meterRent !== '')
+        ? Number(activeMeter.meterRent)
+        : 0;
 
     var d = new Date(date);
     var monthKey = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
@@ -852,20 +874,23 @@ function addMonthlyRecharge() {
     }
 
     var dcAmount = 0;
+    var mrAmount = 0;
     if (!hasDemandChargeThisMonth) {
         dcAmount = demandCharge;
+        mrAmount = meterRentCharge;
     }
     
     // NBR / Utility standard: VAT is included in gross vending amount
     var vatDeduction = Math.round((amount * vatRate / (100 + vatRate)) * 100) / 100;
-    // DESCO Prepaid standard: Rebate is calculated on net energy amount after VAT & Demand Charge
-    var afterVat = Math.max(0, amount - vatDeduction - dcAmount);
+    // Prepaid standard: Rebate is calculated on net energy amount after VAT, Demand Charge & Meter Rent
+    var afterVat = Math.max(0, amount - vatDeduction - dcAmount - mrAmount);
     var rebateDeduction = Math.round((afterVat * rebateRate / (100 + rebateRate)) * 100) / 100;
-    var netAmount = Math.round((amount - dcAmount - vatDeduction + rebateDeduction) * 100) / 100;
+    var netAmount = Math.round((amount - dcAmount - mrAmount - vatDeduction + rebateDeduction) * 100) / 100;
 
-    // If user pasted an exact DESCO SMS matching this amount, use the SMS values directly
+    // If user pasted an exact DESCO / WZPDCL SMS matching this amount, use the SMS values directly
     if (window._parsedDescoSms && round2(window._parsedDescoSms.amount) === round2(amount)) {
         dcAmount = window._parsedDescoSms.demandCharge;
+        mrAmount = window._parsedDescoSms.meterRent || 0;
         vatDeduction = window._parsedDescoSms.vat;
         rebateDeduction = window._parsedDescoSms.rebate;
         netAmount = window._parsedDescoSms.netAmount;
@@ -884,6 +909,9 @@ function addMonthlyRecharge() {
     } else {
         descriptionParts.push((L === 'en' ? 'Demand Charge' : 'ডিমান্ড চার্জ') + ': 0.00 (Already deducted)');
     }
+    if (mrAmount > 0) {
+        descriptionParts.push((L === 'en' ? 'Meter Rent' : 'মিটার ভাড়া') + ': ' + mrAmount.toFixed(2) + ' ' + (L === 'en' ? 'Taka' : 'টাকা'));
+    }
     descriptionParts.push((L === 'en' ? 'VAT' : 'ভ্যাট') + ': ' + vatDeduction.toFixed(2) + ' ' + (L === 'en' ? 'Taka' : 'টাকা'));
     descriptionParts.push((L === 'en' ? 'Rebate' : 'রিবেট') + ': ' + rebateDeduction.toFixed(2) + ' ' + (L === 'en' ? 'Taka' : 'টাকা') + ' (' + (L === 'en' ? 'Discount' : 'ছাড়') + ')');
     descriptionParts.push((L === 'en' ? 'Net' : 'নেট') + ': ' + netAmount.toFixed(2) + ' ' + (L === 'en' ? 'Taka' : 'টাকা'));
@@ -898,7 +926,7 @@ function addMonthlyRecharge() {
         balanceAfter: balanceAfter,
         date: date,
         isFirstOfMonth: !hasDemandChargeThisMonth,
-        deductions: { demandCharge: dcAmount, vat: vatDeduction, rebate: rebateDeduction, netAmount: netAmount },
+        deductions: { demandCharge: dcAmount, meterRent: mrAmount, vat: vatDeduction, rebate: rebateDeduction, netAmount: netAmount },
         description: descriptionParts.join(' | '),
         timestamp: new Date().toISOString()
     };
@@ -922,6 +950,7 @@ function addMonthlyRecharge() {
     document.getElementById('quickRechargeAmount').value = '';
     var detailsHtml = '✅ ' + (L === 'en' ? 'Recharge' : 'রিচার্জ') + ': ' + amount.toFixed(2) + ' ' + (L === 'en' ? 'Taka' : 'টাকা') +
         (dcAmount > 0 ? '<br>⚡ ' + (L === 'en' ? 'Demand Charge' : 'ডিমান্ড চার্জ') + ': ' + dcAmount.toFixed(2) + ' ' + (L === 'en' ? 'Taka' : 'টাকা') : '') +
+        (mrAmount > 0 ? '<br>🏠 ' + (L === 'en' ? 'Meter Rent' : 'মিটার ভাড়া') + ': ' + mrAmount.toFixed(2) + ' ' + (L === 'en' ? 'Taka' : 'টাকা') : '') +
         '<br>🧾 ' + (L === 'en' ? 'VAT' : 'ভ্যাট') + ': ' + vatDeduction.toFixed(2) + ' ' + (L === 'en' ? 'Taka' : 'টাকা') +
         '<br>💰 ' + (L === 'en' ? 'Rebate' : 'রিবেট') + ': ' + rebateDeduction.toFixed(2) + ' ' + (L === 'en' ? 'Taka' : 'টাকা') +
         '<br>📊 ' + (L === 'en' ? 'Net' : 'নেট') + ': ' + netAmount.toFixed(2) + ' ' + (L === 'en' ? 'Taka' : 'টাকা') +
