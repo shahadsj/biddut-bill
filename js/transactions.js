@@ -325,7 +325,7 @@ function toggleDescoSmsBox() {
 function parseDescoSmsInput() {
     var L = APP.language || 'bn';
     var rawText = (document.getElementById('descoSmsInput') ? document.getElementById('descoSmsInput').value : '').trim();
-    var raw = rawText.replace(/[\r\n]+/g, ' ');
+    var raw = rawText.replace(/[\r\n]+/g, ' ').replace(/(\d+)\.\s+(\d+)/g, '$1.$2');
     var preview = document.getElementById('descoSmsPreview');
     window._parsedDescoSms = null;
     if (!raw) {
