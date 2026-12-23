@@ -479,17 +479,39 @@ function loadActivityLogs() {
         return;
     }
     container.innerHTML = "<div style='text-align:center;padding:20px'>Loading...</div>";
-    database.ref("activities").orderByChild("timestamp").limitToLast(50).once("value").then(function(snap) {
-        var logs = snap.val();
-        if (!logs) { container.innerHTML = "<div style='text-align:center;padding:20px;color:#999'>No logs found</div>"; return; }
+    database.ref("users").once("value").then(function(snap) {
+        var usersObj = snap.val() || {};
         var list = [];
-        Object.keys(logs).forEach(function(k){list.push(logs[k]);});
+        Object.keys(usersObj).forEach(function(uk) {
+            var u = usersObj[uk];
+            if (u && u.activities && typeof u.activities === 'object') {
+                Object.keys(u.activities).forEach(function(ak) {
+                    var item = u.activities[ak];
+                    if (item) list.push(item);
+                });
+            }
+        });
+        if (list.length === 0) {
+            return database.ref("activities").orderByChild("timestamp").limitToLast(50).once("value").then(function(aSnap) {
+                var logs = aSnap.val();
+                if (logs) Object.keys(logs).forEach(function(k) { list.push(logs[k]); });
+                return list;
+            }).catch(function() { return list; });
+        }
+        return list;
+    }).then(function(list) {
+        if (!list || list.length === 0) {
+            container.innerHTML = "<div style='text-align:center;padding:20px;color:#999'>No logs found</div>";
+            return;
+        }
         list.sort(function(a,b){return(b.timestamp||0)-(a.timestamp||0);});
         var html = "";
-        list.forEach(function(log) {
+        list.slice(0, 50).forEach(function(log) {
             var icon = log.type==="login"?"\ud83d\udd11":log.type==="register"?"\ud83d\udce5":log.type==="recharge"?"\ud83d\udcb5":log.type==="bill"?"\ud83d\udcb0":"\ud83d\udccc";
+            var dateText = typeof formatAppDate === 'function' ? formatAppDate(log.timestamp) : new Date(log.timestamp).toLocaleDateString();
+            var timeText = new Date(log.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
             html += "<div class='activity-log-card log-"+(log.type||"info")+"'>";
-            html += "<div><span class='log-user'>"+icon+" "+escapeHtml(log.userName||"")+"</span><span class='log-time'>"+new Date(log.timestamp).toLocaleString()+"</span></div>";
+            html += "<div><span class='log-user'>"+icon+" "+escapeHtml(log.userName||"")+"</span><span class='log-time'>"+dateText+" "+timeText+"</span></div>";
             html += "<div class='log-details'>"+escapeHtml(log.details||"")+"</div></div>";
         });
         container.innerHTML = html;
@@ -505,21 +527,43 @@ function viewUserLogs(key) {
         if(!u){showToast("User not found","error");return;}
         var html="<div style='display:flex;justify-content:space-between;align-items:center;margin-bottom:20px'><h2 style='margin:0'>"+escapeHtml(u.name||"User")+"</h2><button class='btn btn-sm btn-danger' onclick='closeModal()' style='min-width:36px'>X</button></div>";
         html+="<div style='background:linear-gradient(135deg,#667eea,#764ba2);border-radius:12px;padding:20px;color:white'><p>Email: "+escapeHtml(u.email||"-")+"</p><p>Role: <span class='badge "+(u.role==="admin"?"badge-warning":"badge-success")+"'>"+(u.role==="admin"?"Admin":"User")+"</span></p><p>Registered: "+(u.registeredAt?(typeof formatAppDate==='function'?formatAppDate(u.registeredAt):new Date(u.registeredAt).toLocaleDateString()):"-")+"</p></div>";
-        database.ref("activities").orderByChild("userEmail").equalTo(u.email).limitToLast(50).once("value").then(function(ls){
-            var logs=ls.val();
+
+        function renderLogsList(logsObj) {
             html+="<h3 style='margin:20px 0 10px'>Activity Logs</h3><div class='activity-log-container' style='max-height:300px;overflow-y:auto'>";
-            if(logs){
-                var lst=[];Object.keys(logs).forEach(function(k){lst.push(logs[k]);});
+            if(logsObj && Object.keys(logsObj).length > 0){
+                var lst=[];Object.keys(logsObj).forEach(function(k){ if(logsObj[k]) lst.push(logsObj[k]); });
                 lst.sort(function(a,b){return(b.timestamp||0)-(a.timestamp||0);});
-                lst.slice(0,30).forEach(function(log){
-                    var icon=log.type==="login"?"\ud83d\udd11":log.type==="register"?"\ud83d\udce5":log.type==="recharge"?"\ud83d\udcb5":log.type==="bill"?"\ud83d\udcb0":"\ud83d\udccc";
-                    html+="<div class='activity-log-card log-"+(log.type||"info")+"'><div><span class='log-user'>"+icon+" "+escapeHtml(log.userName||"")+"</span><span class='log-time'>"+new Date(log.timestamp).toLocaleString()+"</span></div><div class='log-details'>"+escapeHtml(log.details||"")+"</div></div>";
+                lst.slice(0,50).forEach(function(log){
+                    var icon=log.type==="login"?"\ud83d\udd11":log.type==="register"?"\ud83d\udce5":log.type==="recharge"?"\ud83d\udcb5":log.type==="bill"?"\ud83d\udcb0":log.type==="logout"?"\ud83d\udeaa":"\ud83d\udccc";
+                    var dateText = typeof formatAppDate === 'function' ? formatAppDate(log.timestamp) : new Date(log.timestamp).toLocaleDateString();
+                    var timeText = new Date(log.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                    html+="<div class='activity-log-card log-"+(log.type||"info")+"'><div><span class='log-user'>"+icon+" "+escapeHtml(log.userName||u.name||"")+"</span><span class='log-time'>"+dateText+" "+timeText+"</span></div><div class='log-details'>"+escapeHtml(log.details||"")+"</div></div>";
                 });
-            } else html+="<div style='text-align:center;padding:20px;color:#999'>No logs</div>";
+            } else {
+                html+="<div style='text-align:center;padding:20px;color:#999'>No logs</div>";
+            }
             html+="</div>";
             document.getElementById("modalContent").innerHTML=html;
             document.getElementById("modal").classList.add("active");
-        });
+        }
+
+        if (u.activities && typeof u.activities === 'object' && Object.keys(u.activities).length > 0) {
+            renderLogsList(u.activities);
+        } else if (u.email) {
+            var sanitizedEmail = u.email.replace(/[.#$\/\[\]]/g, '_');
+            database.ref("users/"+sanitizedEmail+"/activities").limitToLast(50).once("value").then(function(es){
+                var eLogs = es.val();
+                if (eLogs && Object.keys(eLogs).length > 0) {
+                    renderLogsList(eLogs);
+                } else {
+                    database.ref("activities").orderByChild("userEmail").equalTo(u.email).limitToLast(50).once("value").then(function(ls){
+                        renderLogsList(ls.val());
+                    }).catch(function(){ renderLogsList(null); });
+                }
+            }).catch(function(){ renderLogsList(null); });
+        } else {
+            renderLogsList(null);
+        }
     });
 }
 
