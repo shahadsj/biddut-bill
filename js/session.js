@@ -19,7 +19,7 @@ function tryRestoreSession() {
                 document.getElementById("appPage").style.display = "block";
                 
                 if (session.role === "admin") {
-                    document.getElementById("adminNav").style.display = "block";
+                    document.getElementById("adminNav").style.display = "flex";
                 }
                 
                 if (typeof updateSidebarUserInfo === "function") {

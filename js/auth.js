@@ -246,7 +246,7 @@ function login() {
                     if (email === "k.m.abubakkarsiddek@gmail.com") {
                         user.role = "admin";
                         APP.currentUser.role = "admin";
-                        document.getElementById("adminNav").style.display = "block";
+                        document.getElementById("adminNav").style.display = "flex";
                         ref.update({role: "admin"});
                     } else {
                         document.getElementById("adminNav").style.display = "none";
