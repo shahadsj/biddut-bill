@@ -345,19 +345,21 @@ function parseDescoSmsInput() {
     var amount = round2(parseFloat(amtMatch[1]));
     var mrMatch = raw.match(/Meter\s*Rent(?:\s*1P|\s*3P)?\s*:\s*(\d+(?:\.\d+)?)/i);
     var dcMatch = raw.match(/Demand\s*Charge\s*:\s*(\d+(?:\.\d+)?)/i);
+    var duesMatch = raw.match(/Dues\s*:\s*(\d+(?:\.\d+)?)/i);
     var vatMatch = raw.match(/VAT\s*:\s*(\d+(?:\.\d+)?)/i);
     var rebMatch = raw.match(/Rebate\s*:\s*-?(\d+(?:\.\d+)?)/i);
     var netMatch = raw.match(/Enrg\s*Cost\s*:\s*(\d+(?:\.\d+)?)/i);
 
     var mr = mrMatch ? round2(parseFloat(mrMatch[1])) : 0;
     var dc = dcMatch ? round2(parseFloat(dcMatch[1])) : 0;
+    var dues = duesMatch ? round2(parseFloat(duesMatch[1])) : 0;
     var vat = vatMatch ? round2(parseFloat(vatMatch[1])) : round2(amount * (APP.settings.vatRate || 5) / (100 + (APP.settings.vatRate || 5)));
-    var reb = rebMatch ? round2(parseFloat(rebMatch[1])) : round2(Math.max(0, amount - vat - dc - mr) * 1 / 101);
-    var net = netMatch ? round2(parseFloat(netMatch[1])) : round2(amount - dc - mr - vat + reb);
+    var reb = rebMatch ? round2(parseFloat(rebMatch[1])) : round2(Math.max(0, amount - vat - dc - mr - dues) * 1 / 101);
+    var net = netMatch ? round2(parseFloat(netMatch[1])) : round2(amount - dc - mr - dues - vat + reb);
 
     window._parsedDescoSms = {
         amount: amount,
-        demandCharge: dc,
+        demandCharge: dc + dues,
         meterRent: mr,
         vat: vat,
         rebate: reb,
@@ -372,6 +374,7 @@ function parseDescoSmsInput() {
         preview.innerHTML = '✅ ' + (L === 'en' ? 'Detected:' : 'শনাক্ত:') +
             ' ৳' + amount.toFixed(2) +
             (mr > 0 ? ' | Rent: ৳' + mr.toFixed(2) : '') +
+            (dues > 0 ? ' | Dues: ৳' + dues.toFixed(2) : '') +
             ' | DC: ৳' + dc.toFixed(2) +
             ' | VAT: ৳' + vat.toFixed(2) +
             ' | Rebate: ৳' + reb.toFixed(2) +
