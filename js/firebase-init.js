@@ -132,18 +132,7 @@ function saveAllToCloud() {
                 var userId = APP.currentUser.id || APP.currentUser.email || 'default';
                 var key = 'expenseData_' + userId;
                 if (APP[key]) {
-                    expenseDataForCloud = {
-                        records: APP[key].records || [],
-                        totalBazar: APP[key].totalBazar || 0,
-                        totalGas: APP[key].totalGas || 0,
-                        totalInternet: APP[key].totalInternet || 0,
-                        totalMobile: APP[key].totalMobile || 0,
-                        totalElectricity: APP[key].totalElectricity || 0,
-                        totalWater: APP[key].totalWater || 0,
-                        totalGrocery: APP[key].totalGrocery || 0,
-                        totalOther: APP[key].totalOther || 0,
-                        totalOverall: APP[key].totalOverall || 0
-                    };
+                    expenseDataForCloud = cloneExpenseData(APP[key]);
                 }
             }
             
@@ -261,18 +250,7 @@ function loadFromCloud() {
                     console.log('✅ Expense data loaded. Records:', APP[expenseKey]?.records?.length || 0);
                 } else {
                     if (!APP[expenseKey]) {
-                        APP[expenseKey] = {
-                            records: [],
-                            totalBazar: 0,
-                            totalGas: 0,
-                            totalInternet: 0,
-                            totalMobile: 0,
-                            totalElectricity: 0,
-                            totalWater: 0,
-                            totalGrocery: 0,
-                            totalOther: 0,
-                            totalOverall: 0
-                        };
+                        APP[expenseKey] = cloneExpenseData();
                     }
                     console.log('ℹ️ No expense data found, initialized empty');
                 }

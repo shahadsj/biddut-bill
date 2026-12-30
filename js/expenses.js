@@ -6,36 +6,14 @@
 function getExpenseData() {
     if (!APP.currentUser) {
         console.warn('No user logged in');
-        return {
-            records: [],
-            totalBazar: 0,
-            totalGas: 0,
-            totalInternet: 0,
-            totalMobile: 0,
-            totalElectricity: 0,
-            totalWater: 0,
-            totalGrocery: 0,
-            totalOther: 0,
-            totalOverall: 0
-        };
+        return cloneExpenseData();
     }
     
     var userId = APP.currentUser.id || APP.currentUser.email || 'default';
     var key = 'expenseData_' + userId;
     
     if (!APP[key] || typeof APP[key] !== 'object') {
-        APP[key] = {
-            records: [],
-            totalBazar: 0,
-            totalGas: 0,
-            totalInternet: 0,
-            totalMobile: 0,
-            totalElectricity: 0,
-            totalWater: 0,
-            totalGrocery: 0,
-            totalOther: 0,
-            totalOverall: 0
-        };
+        APP[key] = cloneExpenseData();
     }
     
     if (!APP[key].records || !Array.isArray(APP[key].records)) {
@@ -618,18 +596,7 @@ function renderExpenseWidget() {
     
     var expenseData = getExpenseData();
     if (!expenseData) {
-        expenseData = {
-            records: [],
-            totalBazar: 0,
-            totalGas: 0,
-            totalInternet: 0,
-            totalMobile: 0,
-            totalElectricity: 0,
-            totalWater: 0,
-            totalGrocery: 0,
-            totalOther: 0,
-            totalOverall: 0
-        };
+        expenseData = cloneExpenseData();
     }
     
     if (!expenseData.records || expenseData.records.length === 0) {

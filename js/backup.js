@@ -102,18 +102,7 @@ function backupToJSON() {
             var userId = APP.currentUser.id || APP.currentUser.email || 'default';
             var key = 'expenseData_' + userId;
             if (APP[key]) {
-                expenseDataCopy = {
-                    records: APP[key].records || [],
-                    totalBazar: APP[key].totalBazar || 0,
-                    totalGas: APP[key].totalGas || 0,
-                    totalInternet: APP[key].totalInternet || 0,
-                    totalMobile: APP[key].totalMobile || 0,
-                    totalElectricity: APP[key].totalElectricity || 0,
-                    totalWater: APP[key].totalWater || 0,
-                    totalGrocery: APP[key].totalGrocery || 0,
-                    totalOther: APP[key].totalOther || 0,
-                    totalOverall: APP[key].totalOverall || 0
-                };
+                expenseDataCopy = cloneExpenseData(APP[key]);
             }
         }
         
@@ -361,18 +350,7 @@ function backupToZip() {
             var userId = APP.currentUser.id || APP.currentUser.email || 'default';
             var key = 'expenseData_' + userId;
             if (APP[key]) {
-                expenseDataCopy = {
-                    records: APP[key].records || [],
-                    totalBazar: APP[key].totalBazar || 0,
-                    totalGas: APP[key].totalGas || 0,
-                    totalInternet: APP[key].totalInternet || 0,
-                    totalMobile: APP[key].totalMobile || 0,
-                    totalElectricity: APP[key].totalElectricity || 0,
-                    totalWater: APP[key].totalWater || 0,
-                    totalGrocery: APP[key].totalGrocery || 0,
-                    totalOther: APP[key].totalOther || 0,
-                    totalOverall: APP[key].totalOverall || 0
-                };
+                expenseDataCopy = cloneExpenseData(APP[key]);
             }
         }
         

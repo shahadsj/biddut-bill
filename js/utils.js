@@ -1034,6 +1034,23 @@ function __(key) {
     return translations[key] || key;
 }
 
+// ==================== EXPENSE DATA HELPERS ====================
+function cloneExpenseData(src) {
+    var s = (src && typeof src === 'object') ? src : {};
+    return {
+        records: Array.isArray(s.records) ? s.records : [],
+        totalBazar: s.totalBazar || 0,
+        totalGas: s.totalGas || 0,
+        totalInternet: s.totalInternet || 0,
+        totalMobile: s.totalMobile || 0,
+        totalElectricity: s.totalElectricity || 0,
+        totalWater: s.totalWater || 0,
+        totalGrocery: s.totalGrocery || 0,
+        totalOther: s.totalOther || 0,
+        totalOverall: s.totalOverall || 0
+    };
+}
+
 // ==================== EFFECTIVE REBATE RATE HELPER ====================
 function getEffectiveRebateRate() {
     var rate = (typeof APP !== 'undefined' && APP.settings) ? Number(APP.settings.rebateRate) : 0;
