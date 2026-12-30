@@ -553,7 +553,7 @@ function getActiveNotifications() {
         id: 'system_ver',
         type: 'info',
         icon: 'ℹ️',
-        title: L === 'en' ? 'App Version v2.7.7' : 'অ্যাপ সংস্করণ v2.7.7',
+        title: L === 'en' ? 'App Version v2.7.8' : 'অ্যাপ সংস্করণ v2.7.8',
         msg: L === 'en' ? 'Smart prepaid meter tracking is fully active and synchronized.' : 'স্মার্ট প্রিপেইড মিটার ট্র্যাকার এবং সরকারি ট্যারিফ রেট কার্যকর আছে।',
         time: L === 'en' ? 'Latest' : 'আপ-টু-ডেট'
     });
@@ -1104,8 +1104,8 @@ function applySettings() {
     updateAllSidebarTexts();
 
     // ✅ DESCO প্রিপেইড রিবেট রেট ১% আপডেট (পুরনো ০.৮৫% বা ০.৬% থাকলে)
-    if (APP.settings && (Math.abs(APP.settings.rebateRate - 0.85) < 0.005 || Math.abs(APP.settings.rebateRate - 0.6) < 0.005 || !APP.settings.rebateRate)) {
-        APP.settings.rebateRate = 1;
+    if (APP.settings && typeof getEffectiveRebateRate === 'function') {
+        APP.settings.rebateRate = getEffectiveRebateRate();
     }
 }
 
@@ -1244,10 +1244,24 @@ if (document.readyState === "loading") {
                                     showExpenseReport();
                                 }
                             }
+                        }).catch(function(err) {
+                            console.warn('Expense cloud load failed:', err);
                         });
                     }
                 }, 2000);
             }
         }, 1000);
+    });
+
+    // Global keyboard activation for role="button" elements
+    document.addEventListener('keydown', function(event) {
+        if (event.key === 'Enter' || event.key === ' ' || event.key === 'Escape') {
+            var target = event.target;
+            if (target && target.getAttribute && target.getAttribute('role') === 'button' && target.tagName !== 'BUTTON') {
+                if (event.key === 'Escape' && target.id !== 'sidebarOverlay') return;
+                event.preventDefault();
+                target.click();
+            }
+        }
     });
 })();

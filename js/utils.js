@@ -1034,6 +1034,32 @@ function __(key) {
     return translations[key] || key;
 }
 
+// ==================== EFFECTIVE REBATE RATE HELPER ====================
+function getEffectiveRebateRate() {
+    var rate = (typeof APP !== 'undefined' && APP.settings) ? Number(APP.settings.rebateRate) : 0;
+    if (!rate || Math.abs(rate - 0.85) < 0.005 || Math.abs(rate - 0.6) < 0.005) {
+        return 1;
+    }
+    return rate;
+}
+
+// ==================== ACTIVE METER BILLING RATES HELPER ====================
+function getActiveMeterBillingConfig() {
+    var activeMeter = (APP.meters || []).find(function(m) { return m.id === APP.activeMeterId; });
+    return {
+        vatRate: (APP.settings && APP.settings.vatRate) || 5,
+        rebateRate: (activeMeter && activeMeter.rebateRate !== undefined && activeMeter.rebateRate !== '')
+            ? Number(activeMeter.rebateRate)
+            : getEffectiveRebateRate(),
+        demandCharge: (activeMeter && activeMeter.demandCharge !== undefined && activeMeter.demandCharge !== '')
+            ? Number(activeMeter.demandCharge)
+            : ((APP.settings && APP.settings.demandCharge) || 210),
+        meterRentCharge: (activeMeter && activeMeter.meterRent !== undefined && activeMeter.meterRent !== '')
+            ? Number(activeMeter.meterRent)
+            : 0
+    };
+}
+
 // ==================== TRANSACTION SLAB PROGRESS MAP ====================
 function getSlabRemainingForUnits(unitsVal, tariffRates) {
     var rates = (tariffRates && tariffRates.length > 0) ? tariffRates : [

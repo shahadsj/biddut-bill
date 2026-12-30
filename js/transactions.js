@@ -524,7 +524,7 @@ function saveTransaction(transactionId) {
             var mrAmt = round2(oldTrans.deductions.meterRent || 0);
             var activeM = (APP.meters || []).find(function(m) { return m.id === APP.activeMeterId; });
             var vatR = APP.settings.vatRate || 5;
-            var rebR = (activeM && activeM.rebateRate !== undefined && activeM.rebateRate !== '') ? Number(activeM.rebateRate) : ((APP.settings.rebateRate && Math.abs(APP.settings.rebateRate - 0.85) >= 0.005 && Math.abs(APP.settings.rebateRate - 0.6) >= 0.005) ? APP.settings.rebateRate : 1);
+            var rebR = (activeM && activeM.rebateRate !== undefined && activeM.rebateRate !== '') ? Number(activeM.rebateRate) : (typeof getEffectiveRebateRate === 'function' ? getEffectiveRebateRate() : 1);
             var newVat = round2(amount * vatR / (100 + vatR));
             var afterVat = Math.max(0, round2(amount - newVat - dcAmt - mrAmt));
             var newReb = round2(afterVat * rebR / (100 + rebR));
@@ -728,17 +728,11 @@ function recalculateBalance() {
     if (!meterData) return;
     
     var transactions = meterData.transactions || [];
-    var activeMeter = (APP.meters || []).find(function(m) { return m.id === APP.activeMeterId; });
-    var vatRate = APP.settings.vatRate || 5;
-    var rebateRate = (activeMeter && activeMeter.rebateRate !== undefined && activeMeter.rebateRate !== '')
-        ? Number(activeMeter.rebateRate)
-        : ((APP.settings.rebateRate && Math.abs(APP.settings.rebateRate - 0.85) >= 0.005 && Math.abs(APP.settings.rebateRate - 0.6) >= 0.005) ? APP.settings.rebateRate : 1);
-    var demandCharge = (activeMeter && activeMeter.demandCharge !== undefined && activeMeter.demandCharge !== '')
-        ? Number(activeMeter.demandCharge)
-        : (APP.settings.demandCharge || 210);
-    var meterRentCharge = (activeMeter && activeMeter.meterRent !== undefined && activeMeter.meterRent !== '')
-        ? Number(activeMeter.meterRent)
-        : 0;
+    var cfg = getActiveMeterBillingConfig();
+    var vatRate = cfg.vatRate;
+    var rebateRate = cfg.rebateRate;
+    var demandCharge = cfg.demandCharge;
+    var meterRentCharge = cfg.meterRentCharge;
     
     // Sort transactions by date (oldest first)
     var sorted = transactions.slice().sort(function(a, b) {
@@ -849,17 +843,11 @@ function addMonthlyRecharge() {
     var totalRecharge = meterData.totalRecharge || 0;
     var transactions = meterData.transactions ? JSON.parse(JSON.stringify(meterData.transactions)) : [];
 
-    var activeMeter = (APP.meters || []).find(function(m) { return m.id === APP.activeMeterId; });
-    var vatRate = APP.settings.vatRate || 5;
-    var rebateRate = (activeMeter && activeMeter.rebateRate !== undefined && activeMeter.rebateRate !== '')
-        ? Number(activeMeter.rebateRate)
-        : ((APP.settings.rebateRate && Math.abs(APP.settings.rebateRate - 0.85) >= 0.005 && Math.abs(APP.settings.rebateRate - 0.6) >= 0.005) ? APP.settings.rebateRate : 1);
-    var demandCharge = (activeMeter && activeMeter.demandCharge !== undefined && activeMeter.demandCharge !== '')
-        ? Number(activeMeter.demandCharge)
-        : (APP.settings.demandCharge || 210);
-    var meterRentCharge = (activeMeter && activeMeter.meterRent !== undefined && activeMeter.meterRent !== '')
-        ? Number(activeMeter.meterRent)
-        : 0;
+    var cfg = getActiveMeterBillingConfig();
+    var vatRate = cfg.vatRate;
+    var rebateRate = cfg.rebateRate;
+    var demandCharge = cfg.demandCharge;
+    var meterRentCharge = cfg.meterRentCharge;
 
     var d = new Date(date);
     var monthKey = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');

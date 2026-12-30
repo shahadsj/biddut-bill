@@ -218,7 +218,7 @@ function switchReportTab(tab) {
     
     if (tab === 'monthly') {
         var vatRate = APP.settings.vatRate || 5;
-        var rebateRate = (APP.settings.rebateRate && Math.abs(APP.settings.rebateRate - 0.85) >= 0.005 && Math.abs(APP.settings.rebateRate - 0.6) >= 0.005) ? APP.settings.rebateRate : 1;
+        var rebateRate = typeof getEffectiveRebateRate === 'function' ? getEffectiveRebateRate() : 1;
         var demandCharge = APP.settings.demandCharge || 210;
         var slabAnalysis = getMonthlySlabAnalysis(APP.activeMeterId);
         var monthlyData = {};
