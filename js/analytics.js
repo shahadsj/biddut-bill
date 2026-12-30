@@ -587,6 +587,7 @@ function drawAnalyticsCharts(trendLabels, trendRecharge, trendExpense, yearLabel
 function loadChartJsFromCDN() {
     var script = document.createElement('script');
     script.src = 'https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js';
+    script.integrity = 'sha384-e6nUZLBkQ86NJ6TVVKAeSaK8jWa3NhkYWZFomE39AvDbQWeie9PlQqM3pmYW5d1g';
     script.crossOrigin = 'anonymous';
     script.onload = function() {
         console.log('✅ Chart.js loaded from CDN');
