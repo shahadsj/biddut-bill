@@ -1,0 +1,6 @@
+projectKey=biddut-bill
+serverUrl=http://192.168.241.72
+serverVersion=26.12.0.136340
+dashboardUrl=http://192.168.241.72/dashboard?id=biddut-bill
+ceTaskId=9ac0961a-3d3f-4818-beb5-52be774cc89e
+ceTaskUrl=http://192.168.241.72/api/ce/task?id=9ac0961a-3d3f-4818-beb5-52be774cc89e

@@ -6,7 +6,7 @@ function round2(n) {
 
 function getTxDayKey(t) {
     var d = typeof parseTxDate === 'function' ? parseTxDate(t.date || t.timestamp) : new Date(t.date || t.timestamp);
-    if (!d || isNaN(d.getTime())) return 0;
+    if (!d || Number.isNaN(d.getTime())) return 0;
     return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
 }
 
@@ -15,7 +15,7 @@ function compareTxChronological(a, b) {
     if (dayDiff !== 0) return dayDiff;
     var tsA = a.timestamp ? new Date(a.timestamp).getTime() : 0;
     var tsB = b.timestamp ? new Date(b.timestamp).getTime() : 0;
-    if (!isNaN(tsA) && !isNaN(tsB) && tsA !== tsB) return tsA - tsB;
+    if (!Number.isNaN(tsA) && !Number.isNaN(tsB) && tsA !== tsB) return tsA - tsB;
     return String(a.id || '').localeCompare(String(b.id || ''));
 }
 
@@ -26,7 +26,7 @@ function getLedgerBaseBalance(transactions, meterData) {
     }
     var sorted = list.slice().sort(compareTxChronological);
     var first = sorted[0];
-    if (first && first.balanceAfter !== undefined && first.balanceAfter !== null && !isNaN(Number(first.balanceAfter))) {
+    if (first && first.balanceAfter !== undefined && first.balanceAfter !== null && !Number.isNaN(Number(first.balanceAfter))) {
         var firstDelta = (first.type === 'recharge')
             ? ((first.deductions && first.deductions.netAmount !== undefined) ? round2(first.deductions.netAmount) : round2(first.amount))
             : -round2(first.amount);
@@ -60,7 +60,7 @@ function recalculateMeterLedger(transactions, baseBalance) {
         t.balanceAfter = runningBalance;
 
         if (t.description && typeof t.description === 'string') {
-            t.description = t.description.replace(/(\d+)\.(\d{2})\d+/g, '$1.$2');
+            t.description = t.description.replace(/(\d{1,12})\.(\d{2})\d{1,15}/g, '$1.$2');
             t.description = t.description.replace(
                 /(New Balance|নতুন ব্যালেন্স):\s*[\d.]+(\s*(?:Taka|Tk|টাকা))?/gi,
                 function(match, label, unit) {
@@ -118,7 +118,7 @@ function showTransactions() {
             billCnt++;
         }
         var d = typeof parseTxDate === 'function' ? parseTxDate(t.date || t.timestamp) : new Date(t.date || t.timestamp);
-        if (d && !isNaN(d.getTime())) {
+        if (d && !Number.isNaN(d.getTime())) {
             var mk = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
             if (!filterMonthMap[mk]) {
                 filterMonthMap[mk] = (L === 'en' ? monthLabelsEn[d.getMonth()] : monthLabelsBn[d.getMonth()]) + ' ' + d.getFullYear();
@@ -126,7 +126,7 @@ function showTransactions() {
         }
     });
     var avgBillAmt = billCnt > 0 ? (billSum / billCnt) : 0;
-    var filterMonthKeys = Object.keys(filterMonthMap).sort().reverse();
+    var filterMonthKeys = Object.keys(filterMonthMap).sort(function(a, b) { return a.localeCompare(b); }).reverse();
 
     var today = new Date().toISOString().split('T')[0];
     var activeMeter = (APP.meters || []).find(function(m) {
@@ -238,7 +238,7 @@ function showTransactions() {
                             var dateStr = t.date || t.timestamp;
                             var displayDate = typeof formatAppDate === 'function' ? formatAppDate(dateStr) : (dateStr || '-');
                             var txParsedD = typeof parseTxDate === 'function' ? parseTxDate(dateStr) : new Date(dateStr);
-                            var txMonthKey = (txParsedD && !isNaN(txParsedD.getTime())) ? (txParsedD.getFullYear() + '-' + String(txParsedD.getMonth() + 1).padStart(2, '0')) : '';
+                            var txMonthKey = (txParsedD && !Number.isNaN(txParsedD.getTime())) ? (txParsedD.getFullYear() + '-' + String(txParsedD.getMonth() + 1).padStart(2, '0')) : '';
                             
                             // ✅ ইউনিট দেখান (যদি থাকে)
                             var unitsDisplay = (t.units !== undefined && t.units !== null && t.units > 0) ? t.units.toFixed(2) : '-';
@@ -246,7 +246,7 @@ function showTransactions() {
                             // ✅ ডিসক্রিপশন ক্লিন করুন (দশমিকের সমস্যা)
                             var description = t.description || '-';
                             // 44.620000000000005 → 44.62
-                            description = description.replace(/(\d+)\.(\d{2})\d+/g, '$1.$2');
+                            description = description.replace(/(\d{1,12})\.(\d{2})\d{1,15}/g, '$1.$2');
                             
                             var isBill = t.type !== 'recharge';
                             var typeLabel = isBill ? (L==='en'?'Bill':'বিল') : (L==='en'?'Recharge':'রিচার্জ');
@@ -325,7 +325,7 @@ function toggleDescoSmsBox() {
 function parseDescoSmsInput() {
     var L = APP.language || 'bn';
     var rawText = (document.getElementById('descoSmsInput') ? document.getElementById('descoSmsInput').value : '').trim();
-    var raw = rawText.replace(/[\r\n]+/g, ' ').replace(/(\d+)\.\s+(\d+)/g, '$1.$2');
+    var raw = rawText.replace(/[\r\n]+/g, ' ').replace(/(\d{1,10})\.\s{1,10}(\d{1,6})/g, '$1.$2');
     var preview = document.getElementById('descoSmsPreview');
     window._parsedDescoSms = null;
     if (!raw) {
@@ -342,7 +342,7 @@ function parseDescoSmsInput() {
         return;
     }
 
-    var amount = round2(parseFloat(amtMatch[1]));
+    var amount = round2(Number.parseFloat(amtMatch[1]));
     var mrMatch = raw.match(/Meter\s*Rent(?:\s*1P|\s*3P)?\s*:\s*(\d+(?:\.\d+)?)/i);
     var dcMatch = raw.match(/Demand\s*Charge\s*:\s*(\d+(?:\.\d+)?)/i);
     var duesMatch = raw.match(/Dues\s*:\s*(\d+(?:\.\d+)?)/i);
@@ -350,12 +350,12 @@ function parseDescoSmsInput() {
     var rebMatch = raw.match(/Rebate\s*:\s*-?(\d+(?:\.\d+)?)/i);
     var netMatch = raw.match(/Enrg\s*Cost\s*:\s*(\d+(?:\.\d+)?)/i);
 
-    var mr = mrMatch ? round2(parseFloat(mrMatch[1])) : 0;
-    var dc = dcMatch ? round2(parseFloat(dcMatch[1])) : 0;
-    var dues = duesMatch ? round2(parseFloat(duesMatch[1])) : 0;
-    var vat = vatMatch ? round2(parseFloat(vatMatch[1])) : round2(amount * (APP.settings.vatRate || 5) / (100 + (APP.settings.vatRate || 5)));
-    var reb = rebMatch ? round2(parseFloat(rebMatch[1])) : round2(Math.max(0, amount - vat - dc - mr - dues) * 1 / 101);
-    var net = netMatch ? round2(parseFloat(netMatch[1])) : round2(amount - dc - mr - dues - vat + reb);
+    var mr = mrMatch ? round2(Number.parseFloat(mrMatch[1])) : 0;
+    var dc = dcMatch ? round2(Number.parseFloat(dcMatch[1])) : 0;
+    var dues = duesMatch ? round2(Number.parseFloat(duesMatch[1])) : 0;
+    var vat = vatMatch ? round2(Number.parseFloat(vatMatch[1])) : round2(amount * (APP.settings.vatRate || 5) / (100 + (APP.settings.vatRate || 5)));
+    var reb = rebMatch ? round2(Number.parseFloat(rebMatch[1])) : round2(Math.max(0, amount - vat - dc - mr - dues) * 1 / 101);
+    var net = netMatch ? round2(Number.parseFloat(netMatch[1])) : round2(amount - dc - mr - dues - vat + reb);
 
     window._parsedDescoSms = {
         amount: amount,
@@ -405,7 +405,7 @@ function showAddTransactionForm(transactionId) {
                 transDate = String(transaction.date).trim();
             } else if (typeof parseTxDate === 'function') {
                 var pd = parseTxDate(transaction.date);
-                if (pd && !isNaN(pd.getTime())) {
+                if (pd && !Number.isNaN(pd.getTime())) {
                     transDate = pd.getFullYear() + '-' + String(pd.getMonth() + 1).padStart(2, '0') + '-' + String(pd.getDate()).padStart(2, '0');
                 }
             }
@@ -441,7 +441,7 @@ function showAddTransactionForm(transactionId) {
         </div>
         <div class="form-group">
             <label>${L==='en'?'Description (optional)':'বিবরণ (ঐচ্ছিক)'}</label>
-            <input type="text" class="form-control" id="transDesc" value="${transaction && transaction.description ? transaction.description.replace(/(\d+)\.(\d{2})\d+/g, '$1.$2').replace(/"/g, '&quot;').replace(/'/g, '&#39;') : ''}" placeholder="${L==='en'?'Description':'বিবরণ'}">
+            <input type="text" class="form-control" id="transDesc" value="${transaction && transaction.description ? transaction.description.replace(/(\d{1,12})\.(\d{2})\d{1,15}/g, '$1.$2').replace(/"/g, '&quot;').replace(/'/g, '&#39;') : ''}" placeholder="${L==='en'?'Description':'বিবরণ'}">
         </div>
         <div style="display: flex; gap: 10px; margin-top: 20px;">
             <button class="btn" onclick="saveTransaction('${transactionId || ''}')">${L==='en'?'Save':'সংরক্ষণ'}</button>
@@ -459,8 +459,8 @@ function saveTransaction(transactionId) {
         return;
     }
 
-    var amount = round2(parseFloat(document.getElementById('transAmount').value));
-    var units = round2(parseFloat(document.getElementById('transUnits').value) || 0);
+    var amount = round2(Number.parseFloat(document.getElementById('transAmount').value));
+    var units = round2(Number.parseFloat(document.getElementById('transUnits').value) || 0);
     var type = document.getElementById('transType').value;
     var date = document.getElementById('transDate').value;
     var description = (document.getElementById('transDesc').value || '').trim();
@@ -512,7 +512,7 @@ function saveTransaction(transactionId) {
         if (type !== 'recharge' && oldTrans.type !== 'recharge') {
             var oldAmtRound = round2(oldTrans.amount);
             var oldUnitsRound = round2(oldTrans.units || 0);
-            if (amount !== oldAmtRound && units === oldUnitsRound && oldAmtRound > 0 && oldUnitsRound > 0) {
+            if (Math.abs(amount - oldAmtRound) >= 0.005 && Math.abs(units - oldUnitsRound) < 0.005 && oldAmtRound > 0 && oldUnitsRound > 0) {
                 units = round2(amount * (oldUnitsRound / oldAmtRound));
             }
         }
@@ -524,7 +524,7 @@ function saveTransaction(transactionId) {
             var mrAmt = round2(oldTrans.deductions.meterRent || 0);
             var activeM = (APP.meters || []).find(function(m) { return m.id === APP.activeMeterId; });
             var vatR = APP.settings.vatRate || 5;
-            var rebR = (activeM && activeM.rebateRate !== undefined && activeM.rebateRate !== '') ? Number(activeM.rebateRate) : ((APP.settings.rebateRate && APP.settings.rebateRate !== 0.85 && APP.settings.rebateRate !== 0.6) ? APP.settings.rebateRate : 1);
+            var rebR = (activeM && activeM.rebateRate !== undefined && activeM.rebateRate !== '') ? Number(activeM.rebateRate) : ((APP.settings.rebateRate && Math.abs(APP.settings.rebateRate - 0.85) >= 0.005 && Math.abs(APP.settings.rebateRate - 0.6) >= 0.005) ? APP.settings.rebateRate : 1);
             var newVat = round2(amount * vatR / (100 + vatR));
             var afterVat = Math.max(0, round2(amount - newVat - dcAmt - mrAmt));
             var newReb = round2(afterVat * rebR / (100 + rebR));
@@ -541,7 +541,7 @@ function saveTransaction(transactionId) {
         // Sync auto-generated description chips if user kept the structured description
         if (description) {
             var formattedEditDate = typeof formatAppDate === 'function' ? formatAppDate(date) : date;
-            description = description.replace(/(\d+)\.(\d{2})\d+/g, '$1.$2');
+            description = description.replace(/(\d{1,12})\.(\d{2})\d{1,15}/g, '$1.$2');
             description = description.replace(
                 /(Electricity Bill|বিদ্যুৎ বিল|Monthly Recharge|মাসিক রিচার্জ|Balance Update \(Recharge\)|ব্যালেন্স আপডেট \(রিচার্জ\)|Recharge|রিচার্জ)\s*-\s*[\d.]+(\s*(?:Taka|Tk|টাকা))?/gi,
                 function(m, lbl, u) { return lbl + ' - ' + amount.toFixed(2) + (u || ''); }
@@ -732,7 +732,7 @@ function recalculateBalance() {
     var vatRate = APP.settings.vatRate || 5;
     var rebateRate = (activeMeter && activeMeter.rebateRate !== undefined && activeMeter.rebateRate !== '')
         ? Number(activeMeter.rebateRate)
-        : ((APP.settings.rebateRate && APP.settings.rebateRate !== 0.85 && APP.settings.rebateRate !== 0.6) ? APP.settings.rebateRate : 1);
+        : ((APP.settings.rebateRate && Math.abs(APP.settings.rebateRate - 0.85) >= 0.005 && Math.abs(APP.settings.rebateRate - 0.6) >= 0.005) ? APP.settings.rebateRate : 1);
     var demandCharge = (activeMeter && activeMeter.demandCharge !== undefined && activeMeter.demandCharge !== '')
         ? Number(activeMeter.demandCharge)
         : (APP.settings.demandCharge || 210);
@@ -773,7 +773,7 @@ function recalculateBalance() {
         var t = sorted[i];
         if (t.type === 'recharge') {
             var d = new Date(t.date || t.timestamp);
-            if (isNaN(d.getTime())) continue;
+            if (Number.isNaN(d.getTime())) continue;
             var monthKey = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
             
             var dcAmount = 0;
@@ -825,7 +825,7 @@ function addMonthlyRecharge() {
         return;
     }
 
-    var amount = parseFloat(document.getElementById('quickRechargeAmount').value);
+    var amount = Number.parseFloat(document.getElementById('quickRechargeAmount').value);
     var date = document.getElementById('quickRechargeDate').value;
 
     if (!amount || amount <= 0) {
@@ -853,7 +853,7 @@ function addMonthlyRecharge() {
     var vatRate = APP.settings.vatRate || 5;
     var rebateRate = (activeMeter && activeMeter.rebateRate !== undefined && activeMeter.rebateRate !== '')
         ? Number(activeMeter.rebateRate)
-        : ((APP.settings.rebateRate && APP.settings.rebateRate !== 0.85 && APP.settings.rebateRate !== 0.6) ? APP.settings.rebateRate : 1);
+        : ((APP.settings.rebateRate && Math.abs(APP.settings.rebateRate - 0.85) >= 0.005 && Math.abs(APP.settings.rebateRate - 0.6) >= 0.005) ? APP.settings.rebateRate : 1);
     var demandCharge = (activeMeter && activeMeter.demandCharge !== undefined && activeMeter.demandCharge !== '')
         ? Number(activeMeter.demandCharge)
         : (APP.settings.demandCharge || 210);
@@ -868,7 +868,7 @@ function addMonthlyRecharge() {
         var t = transactions[i];
         if (t.type !== 'recharge') continue;
         var td = typeof parseTxDate === 'function' ? parseTxDate(t.date || t.timestamp) : new Date(t.date || t.timestamp);
-        if (!td || isNaN(td.getTime())) continue;
+        if (!td || Number.isNaN(td.getTime())) continue;
         var tk = td.getFullYear() + '-' + String(td.getMonth() + 1).padStart(2, '0');
         if (tk === monthKey && t.isFirstOfMonth === true) {
             hasDemandChargeThisMonth = true;
@@ -891,7 +891,7 @@ function addMonthlyRecharge() {
     var netAmount = Math.round((amount - dcAmount - mrAmount - vatDeduction + rebateDeduction) * 100) / 100;
 
     // If user pasted an exact DESCO / WZPDCL SMS matching this amount, use the SMS values directly
-    if (window._parsedDescoSms && round2(window._parsedDescoSms.amount) === round2(amount)) {
+    if (window._parsedDescoSms && Math.abs(round2(window._parsedDescoSms.amount) - round2(amount)) < 0.005) {
         dcAmount = window._parsedDescoSms.demandCharge;
         mrAmount = window._parsedDescoSms.meterRent || 0;
         vatDeduction = window._parsedDescoSms.vat;
@@ -986,10 +986,10 @@ function updateBalance() {
     }
 
     var rawAmount = document.getElementById('quickBalanceAmount').value.trim();
-    var amount = round2(parseFloat(rawAmount.replace(/,/g, '')));
+    var amount = round2(Number.parseFloat(rawAmount.replace(/,/g, '')));
     var date = document.getElementById('quickBalanceDate').value;
 
-    if (isNaN(amount) || amount === undefined || amount === null || amount < 0) {
+    if (Number.isNaN(amount) || amount === undefined || amount === null || amount < 0) {
         document.getElementById('quickBalanceStatus').innerHTML = '❌ ' + (L === 'en' ? 'Please enter a valid balance!' : 'দয়া করে সঠিক ব্যালেন্স ইনপুট দিন!');
         document.getElementById('quickBalanceStatus').style.color = 'red';
         return;

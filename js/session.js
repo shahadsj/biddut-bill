@@ -31,6 +31,8 @@ function tryRestoreSession() {
                         if (typeof navigateTo === "function") {
                             navigateTo(APP.currentPage || "dashboard");
                         }
+                    }).catch(function(err) {
+                        console.warn('Session cloud load failed:', err);
                     });
                 } else {
                     if (typeof navigateTo === "function") {

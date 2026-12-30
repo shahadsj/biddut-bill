@@ -25,7 +25,7 @@ ensureRentData();
 // ✅ কমা সেপারেটর ফাংশন
 // ============================================================
 function formatNumberWithComma(num) {
-    if (num === undefined || num === null || isNaN(num)) return '0';
+    if (num === undefined || num === null || Number.isNaN(num)) return '0';
     return Number(num).toLocaleString('en-IN', {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2
@@ -253,7 +253,7 @@ function getMonthDisplay(monthStr) {
     var parts = monthStr.split('-');
     var monthNames = ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 
                       'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'];
-    return monthNames[parseInt(parts[1]) - 1] + ' ' + parts[0];
+    return monthNames[Number.parseInt(parts[1]) - 1] + ' ' + parts[0];
 }
 
 // ============================================================
@@ -273,9 +273,9 @@ function closeRentModal() {
 function saveRent() {
     var meterId = document.getElementById('rentMeterSelect').value;
     var month = document.getElementById('rentMonthValue').value;
-    var rentAmount = parseFloat(document.getElementById('rentAmount').value) || 0;
-    var serviceCharge = parseFloat(document.getElementById('serviceCharge').value) || 0;
-    var parkingCharge = parseFloat(document.getElementById('parkingCharge').value) || 0;
+    var rentAmount = Number.parseFloat(document.getElementById('rentAmount').value) || 0;
+    var serviceCharge = Number.parseFloat(document.getElementById('serviceCharge').value) || 0;
+    var parkingCharge = Number.parseFloat(document.getElementById('parkingCharge').value) || 0;
     var parkingType = document.getElementById('parkingType').value;
     var status = document.getElementById('rentStatus').value;
     var editId = document.getElementById('editRentId').value;
@@ -344,7 +344,7 @@ function saveRent() {
     updateRentTotals();
 
     if (typeof saveAllToCloud === 'function') {
-        saveAllToCloud();
+        saveAllToCloud().catch(function(err) { console.warn('Rent cloud save failed:', err); });
     }
 
     closeRentModal();
@@ -372,10 +372,10 @@ function updateRentTotals() {
     var totalDue = 0;
 
     APP.rentData.records.forEach(function(record) {
-        var rRent = parseFloat(record.rentAmount) || 0;
-        var rService = parseFloat(record.serviceCharge) || 0;
-        var rParking = parseFloat(record.parkingCharge) || 0;
-        var rTotal = parseFloat(record.totalAmount) || (rRent + rService + rParking);
+        var rRent = Number.parseFloat(record.rentAmount) || 0;
+        var rService = Number.parseFloat(record.serviceCharge) || 0;
+        var rParking = Number.parseFloat(record.parkingCharge) || 0;
+        var rTotal = Number.parseFloat(record.totalAmount) || (rRent + rService + rParking);
 
         totalRent += rRent;
         totalService += rService;
@@ -528,7 +528,7 @@ function showRentReport() {
             var parts = record.month.split('-');
             var monthNames = ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 
                               'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'];
-            var monthName = monthNames[parseInt(parts[1]) - 1] + ' ' + parts[0];
+            var monthName = monthNames[Number.parseInt(parts[1]) - 1] + ' ' + parts[0];
             
             var statusClass = record.status || 'pending';
             var statusText = statusClass === 'paid' ? (L === 'en' ? '✅ Paid' : '✅ পরিশোধিত') :
@@ -617,7 +617,7 @@ function deleteRent(rentId) {
     updateRentTotals();
     
     if (typeof saveAllToCloud === 'function') {
-        saveAllToCloud();
+        saveAllToCloud().catch(function(err) { console.warn('Rent cloud save failed:', err); });
     }
     
     showToast(L === 'en' ? '✅ Rent record deleted!' : '✅ ভাড়া রেকর্ড ডিলিট করা হয়েছে!', 'success');
@@ -661,7 +661,7 @@ function renderRentWidget() {
     var monthDisplay = currentRent ? currentRent.month : currentMonth;
     var parts = monthDisplay.split('-');
     var monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    var monthName = monthNames[parseInt(parts[1]) - 1] + ' ' + parts[0];
+    var monthName = monthNames[Number.parseInt(parts[1]) - 1] + ' ' + parts[0];
 
     var meterDisplayName = currentRent ? currentRent.meterName : '';
     if (!meterDisplayName && currentRent) {

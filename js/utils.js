@@ -219,15 +219,15 @@ function parseTxDate(dateInput) {
         if (str.indexOf('T') !== -1 || (str.indexOf('-') !== -1 && str.split('-').length === 3)) {
             var parts = str.split('T')[0].split('-');
             if (parts.length === 3) {
-                var y = parseInt(typeof convertBanglaToEnglish === 'function' ? convertBanglaToEnglish(parts[0].trim()) : parts[0].trim(), 10);
-                var m = parseInt(typeof convertBanglaToEnglish === 'function' ? convertBanglaToEnglish(parts[1].trim()) : parts[1].trim(), 10);
-                var d = parseInt(typeof convertBanglaToEnglish === 'function' ? convertBanglaToEnglish(parts[2].trim()) : parts[2].trim(), 10);
-                if (!isNaN(y) && !isNaN(m) && !isNaN(d)) {
+                var y = Number.parseInt(typeof convertBanglaToEnglish === 'function' ? convertBanglaToEnglish(parts[0].trim()) : parts[0].trim(), 10);
+                var m = Number.parseInt(typeof convertBanglaToEnglish === 'function' ? convertBanglaToEnglish(parts[1].trim()) : parts[1].trim(), 10);
+                var d = Number.parseInt(typeof convertBanglaToEnglish === 'function' ? convertBanglaToEnglish(parts[2].trim()) : parts[2].trim(), 10);
+                if (!Number.isNaN(y) && !Number.isNaN(m) && !Number.isNaN(d)) {
                     return new Date(y, m - 1, d);
                 }
             }
             var dObj = new Date(str);
-            if (!isNaN(dObj.getTime())) return dObj;
+            if (!Number.isNaN(dObj.getTime())) return dObj;
         }
         
         // Month name map for both English & Bangla
@@ -249,22 +249,22 @@ function parseTxDate(dateInput) {
                 var p1 = typeof convertBanglaToEnglish === 'function' ? convertBanglaToEnglish(parts[1].trim()) : parts[1].trim();
                 var p2 = typeof convertBanglaToEnglish === 'function' ? convertBanglaToEnglish(parts[2].trim()) : parts[2].trim();
                 
-                var year = parseInt(p2, 10);
-                if (isNaN(year) || year < 100) year = new Date().getFullYear();
+                var year = Number.parseInt(p2, 10);
+                if (Number.isNaN(year) || year < 100) year = new Date().getFullYear();
 
                 var month = -1;
                 var p1Lower = p1.toLowerCase();
                 if (monthNameMap[p1Lower] !== undefined) {
                     month = monthNameMap[p1Lower];
                 } else {
-                    var mNum = parseInt(p1, 10);
-                    if (!isNaN(mNum) && mNum >= 1 && mNum <= 12) {
+                    var mNum = Number.parseInt(p1, 10);
+                    if (!Number.isNaN(mNum) && mNum >= 1 && mNum <= 12) {
                         month = mNum - 1;
                     }
                 }
 
-                var day = parseInt(p0, 10);
-                if (month !== -1 && !isNaN(day) && !isNaN(year)) {
+                var day = Number.parseInt(p0, 10);
+                if (month !== -1 && !Number.isNaN(day) && !Number.isNaN(year)) {
                     return new Date(year, month, day);
                 }
 
@@ -272,8 +272,8 @@ function parseTxDate(dateInput) {
                 var p0Lower = p0.toLowerCase();
                 if (monthNameMap[p0Lower] !== undefined) {
                     month = monthNameMap[p0Lower];
-                    day = parseInt(p1, 10);
-                    if (!isNaN(day) && !isNaN(year)) {
+                    day = Number.parseInt(p1, 10);
+                    if (!Number.isNaN(day) && !Number.isNaN(year)) {
                         return new Date(year, month, day);
                     }
                 }
@@ -281,7 +281,7 @@ function parseTxDate(dateInput) {
         }
 
         var parsed = new Date(str);
-        if (!isNaN(parsed.getTime())) return parsed;
+        if (!Number.isNaN(parsed.getTime())) return parsed;
     } catch (e) {}
     return new Date();
 }
@@ -294,7 +294,7 @@ function formatAppDate(dateInput) {
     } else {
         d = parseTxDate(dateInput);
     }
-    if (!d || isNaN(d.getTime())) return String(dateInput);
+    if (!d || Number.isNaN(d.getTime())) return String(dateInput);
 
     var day = String(d.getDate()).padStart(2, '0');
     var year = d.getFullYear();
@@ -355,7 +355,7 @@ function getMonthlySummary(meterId) {
         }
         
         // প্রতিটি মাসের জন্য স্ল্যাব ডিস্ট্রিবিউশন করুন
-        var sortedKeys = Object.keys(monthlyData).sort();
+        var sortedKeys = Object.keys(monthlyData).sort(function(a, b) { return a.localeCompare(b); });
         
         for (var m = 0; m < sortedKeys.length; m++) {
             var key = sortedKeys[m];
@@ -384,7 +384,7 @@ function getMonthlySummary(meterId) {
                 }
                 var rate = Number(slab.rate) || 0;
                 
-                var maxUnitsInSlab = (max === null || max === undefined || !isFinite(max)) ? Infinity : max - min + 1;
+                var maxUnitsInSlab = (max === null || max === undefined || !Number.isFinite(max)) ? Infinity : max - min + 1;
                 var unitsInThisSlab = Math.min(remainingUnits, maxUnitsInSlab);
                 
                 // ✅ বিশেষ চেক: Lifeline স্ল্যাব ৫০ ইউনিটের বেশি হবে না
@@ -941,7 +941,7 @@ function calculateSlabDetailsFromAmount(amount, currentBalance, meterId, targetD
     var transactions = (meterData && meterData.transactions) ? meterData.transactions : [];
     
     var refDate = targetDate ? parseTxDate(targetDate) : new Date();
-    if (!refDate || isNaN(refDate.getTime())) refDate = new Date();
+    if (!refDate || Number.isNaN(refDate.getTime())) refDate = new Date();
     var currentMonth = refDate.getFullYear() + '-' + String(refDate.getMonth() + 1).padStart(2, '0');
     
     var usedUnitsThisMonth = 0;
@@ -949,7 +949,7 @@ function calculateSlabDetailsFromAmount(amount, currentBalance, meterId, targetD
         var t = transactions[i];
         if (t.type === 'electricity_bill' || t.type === 'bill') {
             var tDate = parseTxDate(t.date || t.timestamp);
-            if (!tDate || isNaN(tDate.getTime())) continue;
+            if (!tDate || Number.isNaN(tDate.getTime())) continue;
             var tMonth = tDate.getFullYear() + '-' + String(tDate.getMonth() + 1).padStart(2, '0');
             if (tMonth === currentMonth) {
                 usedUnitsThisMonth += (t.units || 0);
@@ -1081,7 +1081,7 @@ function getTransactionSlabProgressMap(transactions, tariffRates) {
         var t = sorted[i];
         if (!t || (t.type !== 'electricity_bill' && t.type !== 'bill')) continue;
         var d = parseTxDate(t.date || t.timestamp);
-        if (!d || isNaN(d.getTime())) continue;
+        if (!d || Number.isNaN(d.getTime())) continue;
         var monthKey = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
 
         var usedBefore = monthlyUnits[monthKey] || 0;
@@ -1110,7 +1110,7 @@ function getTransactionSlabProgressMap(transactions, tariffRates) {
 function formatTxDescription(desc, tx, slabProgress) {
     if (!desc || desc === '-') return '-';
     // দশমিক ক্লিন করুন
-    desc = desc.replace(/(\d+)\.(\d{2})\d+/g, '$1.$2');
+    desc = desc.replace(/(\d{1,12})\.(\d{2})\d{1,15}/g, '$1.$2');
     
     var L = (typeof APP !== 'undefined' && APP.language) ? APP.language : 'bn';
     
@@ -1120,11 +1120,11 @@ function formatTxDescription(desc, tx, slabProgress) {
         var u = (tx && tx.units) ? tx.units : 0;
         if (!u) {
             var m = desc.match(/Units:\s*([\d.]+)/i);
-            if (m) u = parseFloat(m[1]) || 0;
+            if (m) u = Number.parseFloat(m[1]) || 0;
         }
         if (!amt) {
             var m2 = desc.match(/-\s*([\d.]+)\s*টাকা/);
-            if (m2) amt = parseFloat(m2[1]) || 0;
+            if (m2) amt = Number.parseFloat(m2[1]) || 0;
         }
         
         if (u > 0 && amt > 0) {

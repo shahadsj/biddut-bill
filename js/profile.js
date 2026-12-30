@@ -106,7 +106,7 @@ function updateProfile() {
 }
 
 function saveSavingsGoal() {
-    APP.savingsGoal = parseFloat(document.getElementById('savingsGoal').value) || 0;
+    APP.savingsGoal = Number.parseFloat(document.getElementById('savingsGoal').value) || 0;
     saveData();
     showToast(APP.language==='en'?'Savings goal saved':'সেভিংস গোল সংরক্ষিত হয়েছে', 'success');
 }

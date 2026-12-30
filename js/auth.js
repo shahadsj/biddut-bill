@@ -262,6 +262,9 @@ function login() {
                                 checkBadges();
                             }
                             navigateTo("dashboard");
+                        }).catch(function(err) {
+                            console.warn('Login cloud load failed:', err);
+                            navigateTo("dashboard");
                         });
                     } else {
                         navigateTo("dashboard");
@@ -353,6 +356,15 @@ function playAuthPowerUpSound() {
     } catch(e) {}
 }
 
+function cryptoRandom() {
+    if (window.crypto && window.crypto.getRandomValues) {
+        var arr = new Uint32Array(1);
+        window.crypto.getRandomValues(arr);
+        return arr[0] / 4294967296;
+    }
+    return 0.5;
+}
+
 function onAuthPasswordTyping() {
     try {
         var AudioContext = window.AudioContext || window.webkitAudioContext;
@@ -361,7 +373,7 @@ function onAuthPasswordTyping() {
         var osc = actx.createOscillator();
         var gain = actx.createGain();
         osc.type = 'triangle';
-        osc.frequency.setValueAtTime(480 + Math.random() * 200, actx.currentTime);
+        osc.frequency.setValueAtTime(480 + cryptoRandom() * 200, actx.currentTime);
         gain.gain.setValueAtTime(0.06, actx.currentTime);
         gain.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + 0.05);
         osc.connect(gain);
@@ -448,17 +460,17 @@ function initLoginCanvasAnimations() {
 function spawnAuthSparks(x, y, count, colorType) {
     if (!authAnim.sparks) authAnim.sparks = [];
     for (var i = 0; i < count; i++) {
-        var angle = Math.random() * Math.PI * 2;
-        var speed = Math.random() * 9 + 4;
+        var angle = cryptoRandom() * Math.PI * 2;
+        var speed = cryptoRandom() * 9 + 4;
         authAnim.sparks.push({
             x: x,
             y: y,
             vx: Math.cos(angle) * speed,
             vy: Math.sin(angle) * speed,
-            size: Math.random() * 3 + 1.5,
+            size: cryptoRandom() * 3 + 1.5,
             life: 1.0,
-            decay: Math.random() * 0.05 + 0.03,
-            color: colorType === 'shock' ? (Math.random() > 0.4 ? '#ef4444' : '#fbbf24') : (Math.random() > 0.5 ? '#10b981' : '#38bdf8')
+            decay: cryptoRandom() * 0.05 + 0.03,
+            color: colorType === 'shock' ? (cryptoRandom() > 0.4 ? '#ef4444' : '#fbbf24') : (cryptoRandom() > 0.5 ? '#10b981' : '#38bdf8')
         });
     }
 }
@@ -473,8 +485,8 @@ function generateAuthBolt(sx, sy, ex, ey) {
     var dy = (ey - sy) / count;
 
     for (var i = 1; i < count; i++) {
-        var nx = curX + dx + (Math.random() - 0.5) * 45;
-        var ny = curY + dy + (Math.random() - 0.5) * 25;
+        var nx = curX + dx + (cryptoRandom() - 0.5) * 45;
+        var ny = curY + dy + (cryptoRandom() - 0.5) * 25;
         segments.push({ x: nx, y: ny });
         curX = nx;
         curY = ny;
@@ -550,7 +562,7 @@ function triggerLoginElectricShock() {
         var cx = rect.left - cRect.left + rect.width / 2;
         var cy = rect.top - cRect.top + rect.height / 2;
 
-        generateAuthBolt(authAnim.canvas.width / 2, 40, cx + (Math.random() - 0.5) * 80, cy - rect.height / 2 + 10);
+        generateAuthBolt(authAnim.canvas.width / 2, 40, cx + (cryptoRandom() - 0.5) * 80, cy - rect.height / 2 + 10);
         generateAuthBolt(cx - 90, cy - 20, cx + 90, cy - 20);
         spawnAuthSparks(cx, cy - 30, 45, 'shock');
         spawnAuthSparks(cx, cy + 60, 50, 'shock');

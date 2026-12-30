@@ -49,7 +49,7 @@ function getExpenseData() {
 function saveExpenseData() {
     if (!APP.currentUser) return;
     if (typeof saveAllToCloud === 'function') {
-        saveAllToCloud();
+        saveAllToCloud().catch(function(err) { console.warn('Expense cloud save failed:', err); });
     }
 }
 
@@ -263,7 +263,7 @@ function showExpenseForm(expenseId) {
                 var parts = record.month.split('-');
                 var mNames = ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 
                               'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'];
-                displayEl.value = mNames[parseInt(parts[1]) - 1] + ' ' + parts[0];
+                displayEl.value = mNames[Number.parseInt(parts[1]) - 1] + ' ' + parts[0];
                 valueEl.value = record.month;
             }
             if (titleEl) titleEl.textContent = APP.language === 'en' ? 'Edit Expense' : 'খরচ এডিট';
@@ -300,7 +300,7 @@ function saveExpense() {
     var month = document.getElementById('expenseMonthValue').value;
     var type = document.getElementById('expenseType').value;
     var description = document.getElementById('expenseDescription').value.trim();
-    var amount = parseFloat(document.getElementById('expenseAmount').value) || 0;
+    var amount = Number.parseFloat(document.getElementById('expenseAmount').value) || 0;
     var editId = document.getElementById('editExpenseId').value;
     var L = APP.language || 'bn';
 
@@ -352,7 +352,7 @@ function saveExpense() {
 
     // ✅ Firebase-এ সেভ
     if (typeof saveAllToCloud === 'function') {
-        saveAllToCloud();
+        saveAllToCloud().catch(function(err) { console.warn('Expense cloud save failed:', err); });
     }
 
     closeExpenseModal();
@@ -381,7 +381,7 @@ function updateExpenseTotals() {
 
     expenseData.records.forEach(function(record) {
         var type = record.type || 'other';
-        var amt = parseFloat(record.amount) || 0;
+        var amt = Number.parseFloat(record.amount) || 0;
         if (totals[type] !== undefined) {
             totals[type] += amt;
         } else {
@@ -426,7 +426,7 @@ function showExpenseReport() {
 
     expenseData.records.forEach(function(record) {
         var type = record.type || 'other';
-        var amt = parseFloat(record.amount) || 0;
+        var amt = Number.parseFloat(record.amount) || 0;
         if (categoryTotals[type] !== undefined) {
             categoryTotals[type] += amt;
         } else {
@@ -507,7 +507,7 @@ function showExpenseReport() {
             var parts = record.month.split('-');
             var monthNames = ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 
                               'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'];
-            var monthName = monthNames[parseInt(parts[1]) - 1] + ' ' + parts[0];
+            var monthName = monthNames[Number.parseInt(parts[1]) - 1] + ' ' + parts[0];
 
             html += '<tr>';
             html += '<td><strong>' + monthName + '</strong></td>';
@@ -568,7 +568,7 @@ function deleteExpense(expenseId) {
     
     // Firebase-এ সেভ
     if (typeof saveAllToCloud === 'function') {
-        saveAllToCloud();
+        saveAllToCloud().catch(function(err) { console.warn('Expense cloud save failed:', err); });
     }
     
     showToast(L === 'en' ? '✅ Expense deleted!' : '✅ খরচ ডিলিট করা হয়েছে!', 'success');

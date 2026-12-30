@@ -141,7 +141,7 @@ function getMonthlyAvgExpense(meterId) {
     const monthMap = {};
     transactions.forEach(t => {
         const d = typeof parseTxDate === 'function' ? parseTxDate(t.date || t.timestamp) : new Date(t.date || t.timestamp);
-        if (!d || isNaN(d.getTime())) return;
+        if (!d || Number.isNaN(d.getTime())) return;
         const key = d.getFullYear() + '-' + d.getMonth();
         if (!monthMap[key]) monthMap[key] = 0;
         monthMap[key] += (Number(t.amount) || 0);
@@ -163,7 +163,7 @@ function getMonthlyAvgKWH(meterId) {
     const monthMap = {};
     transactions.forEach(t => {
         const d = typeof parseTxDate === 'function' ? parseTxDate(t.date || t.timestamp) : new Date(t.date || t.timestamp);
-        if (!d || isNaN(d.getTime())) return;
+        if (!d || Number.isNaN(d.getTime())) return;
         const key = d.getFullYear() + '-' + d.getMonth();
         if (!monthMap[key]) monthMap[key] = 0;
         monthMap[key] += (Number(t.units) || 0);
@@ -189,7 +189,7 @@ function getCurrentMonthDailyAvg(meterId) {
         if (!dateStr) return new Date();
         if (dateStr instanceof Date) return dateStr;
         var d = new Date(dateStr);
-        return isNaN(d.getTime()) ? new Date() : d;
+        return Number.isNaN(d.getTime()) ? new Date() : d;
     };
 
     var monthGroups = {};
@@ -215,7 +215,7 @@ function getCurrentMonthDailyAvg(meterId) {
         monthGroups[mKey].totalUnits += (Number(t.units) || 0);
     });
 
-    var sortedMonths = Object.keys(monthGroups).sort();
+    var sortedMonths = Object.keys(monthGroups).sort(function(a, b) { return a.localeCompare(b); });
     if (sortedMonths.length === 0) {
         return { dailyExpense: 0, dailyKWH: 0, billingDays: 0, totalMonthExpense: 0, totalMonthKWH: 0 };
     }
@@ -288,7 +288,7 @@ function getCurrentMonthBreakdown(meterId) {
     transactions.forEach(function(t) {
         if (!t) return;
         var d = typeof parseTxDate === 'function' ? parseTxDate(t.date || t.timestamp) : new Date(t.date || t.timestamp);
-        if (!d || isNaN(d.getTime())) return;
+        if (!d || Number.isNaN(d.getTime())) return;
         if (d.getFullYear() !== curYear || d.getMonth() !== curMonth) return;
 
         if (t.type === 'electricity_bill' || t.type === 'bill') {
@@ -518,7 +518,7 @@ function createRentSummaryCards(L) {
             var monthDisplay = '';
             if (latestRecord && latestRecord.month) {
                 var parts = latestRecord.month.split('-');
-                monthDisplay = monthNames[parseInt(parts[1]) - 1] + ' ' + parts[0];
+                monthDisplay = monthNames[Number.parseInt(parts[1]) - 1] + ' ' + parts[0];
             }
             
             html += `
@@ -591,7 +591,7 @@ function createRentSummaryCards(L) {
 // ✅ কমা সেপারেটর ফাংশন
 // ============================================================
 function formatNumberWithComma(num) {
-    if (num === undefined || num === null || isNaN(num)) return '0';
+    if (num === undefined || num === null || Number.isNaN(num)) return '0';
     return Number(num).toLocaleString('en-IN', {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2
@@ -622,7 +622,7 @@ function createExpenseSummaryCards(L) {
     allTransactions.forEach(function(t) {
         if (t.type === 'electricity_bill' || t.type === 'bill') {
             var d = typeof parseTxDate === 'function' ? parseTxDate(t.date || t.timestamp) : new Date(t.date || t.timestamp);
-            if (!d || isNaN(d.getTime())) return;
+            if (!d || Number.isNaN(d.getTime())) return;
             var amount = t.amount || 0;
             if (d >= today) todayExpense += amount;
             if (d >= weekStart) weekExpense += amount;
@@ -713,7 +713,7 @@ function getSmartBalancePrediction(balance, meterId, transactions, monthlyAvgExp
     (transactions || []).forEach(function(t) {
         if ((t.type === 'bill' || t.type === 'electricity_bill') && Number(t.units) > 0) {
             var d = typeof parseTxDate === 'function' ? parseTxDate(t.date || t.timestamp) : new Date(t.date || t.timestamp);
-            if (d && !isNaN(d.getTime()) && (now.getTime() - d.getTime()) <= 14 * 24 * 60 * 60 * 1000) {
+            if (d && !Number.isNaN(d.getTime()) && (now.getTime() - d.getTime()) <= 14 * 24 * 60 * 60 * 1000) {
                 recentUnitsList.push(Number(t.units));
             }
         }
@@ -1090,7 +1090,7 @@ function showDashboard() {
     var calculatedRecharge = 0;
     var calculatedExpense = 0;
     (transactions || []).forEach(function(t) {
-        var amt = parseFloat(t.amount) || 0;
+        var amt = Number.parseFloat(t.amount) || 0;
         if (t.type === 'recharge') {
             calculatedRecharge += amt;
         } else if (t.type === 'bill' || t.type === 'electricity_bill') {
@@ -1168,7 +1168,7 @@ function showDashboard() {
             if (typeof getMonthlySummary !== 'function') return defaultTrends;
 
             var monthlySummary = getMonthlySummary(meterId) || {};
-            var monthKeys = Object.keys(monthlySummary).sort();
+            var monthKeys = Object.keys(monthlySummary).sort(function(a, b) { return a.localeCompare(b); });
 
             if (monthKeys.length === 0) {
                 return defaultTrends;
@@ -1239,7 +1239,7 @@ function showDashboard() {
     (transactions || []).forEach(function(t) {
         if (t.type === 'bill' || t.type === 'electricity_bill') {
             var d = typeof parseTxDate === 'function' ? parseTxDate(t.date || t.timestamp) : new Date(t.date || t.timestamp);
-            if (d && !isNaN(d.getTime())) {
+            if (d && !Number.isNaN(d.getTime())) {
                 var amt = Number(t.amount) || 0;
                 if (d >= todayStart) todayExpense += amt;
                 if (d >= weekStart) weekExpense += amt;
@@ -1253,7 +1253,7 @@ function showDashboard() {
     (transactions || []).forEach(function(t) {
         if (t.type === 'bill' || t.type === 'electricity_bill') {
             var d = typeof parseTxDate === 'function' ? parseTxDate(t.date || t.timestamp) : new Date(t.date || t.timestamp);
-            if (d && !isNaN(d.getTime()) && d >= monthStart) {
+            if (d && !Number.isNaN(d.getTime()) && d >= monthStart) {
                 monthUnits += (Number(t.units) || 0);
             }
         }
@@ -1401,10 +1401,10 @@ function showDashboard() {
     var tenantGroups = {};
 
     rentRecords.forEach(function(rec) {
-        var rRent = parseFloat(rec.rentAmount) || 0;
-        var sCharge = parseFloat(rec.serviceCharge) || 0;
-        var pCharge = parseFloat(rec.parkingCharge) || 0;
-        var tAmount = parseFloat(rec.totalAmount) || (rRent + sCharge + pCharge);
+        var rRent = Number.parseFloat(rec.rentAmount) || 0;
+        var sCharge = Number.parseFloat(rec.serviceCharge) || 0;
+        var pCharge = Number.parseFloat(rec.parkingCharge) || 0;
+        var tAmount = Number.parseFloat(rec.totalAmount) || (rRent + sCharge + pCharge);
         var isPaid = (rec.status === 'paid' || rec.status === 'পরিশোধিত');
 
         totalRentVal += rRent;
@@ -2063,7 +2063,7 @@ function showDashboard() {
                         if (!mStr) return '';
                         var parts = mStr.split('-');
                         if (parts.length < 2) return mStr;
-                        var mIdx = parseInt(parts[1]) - 1;
+                        var mIdx = Number.parseInt(parts[1]) - 1;
                         if (mIdx < 0 || mIdx > 11) return mStr;
                         var bnMonths = ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'];
                         var enMonths = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -2091,10 +2091,10 @@ function showDashboard() {
                     var cardClasses = ['pink-tenant', 'teal-tenant'];
                     var outHtml = cardsToShow.map(function(rec, idx) {
                         var cClass = cardClasses[idx % cardClasses.length];
-                        var rRent = parseFloat(rec.rentAmount) || 0;
-                        var sCharge = parseFloat(rec.serviceCharge) || 0;
-                        var pCharge = parseFloat(rec.parkingCharge) || 0;
-                        var tAmount = parseFloat(rec.totalAmount) || (rRent + sCharge + pCharge);
+                        var rRent = Number.parseFloat(rec.rentAmount) || 0;
+                        var sCharge = Number.parseFloat(rec.serviceCharge) || 0;
+                        var pCharge = Number.parseFloat(rec.parkingCharge) || 0;
+                        var tAmount = Number.parseFloat(rec.totalAmount) || (rRent + sCharge + pCharge);
                         var isPaid = (rec.status === 'paid' || rec.status === 'পরিশোধিত');
                         var monthLbl = formatMonthLabel(rec.month);
                         var tName = rec.meterName || rec.tenantName || (L === 'en' ? 'Tenant' : 'ভাড়াটিয়া');
@@ -2589,7 +2589,7 @@ function initDashboardCharts(meterId, transactions, summary, monthExpense) {
         var dailyExpenseMap = {};
         billTx.forEach(function(t) {
             var d = typeof parseTxDate === 'function' ? parseTxDate(t.date || t.timestamp) : new Date(t.date || t.timestamp);
-            if (d && !isNaN(d.getTime())) {
+            if (d && !Number.isNaN(d.getTime())) {
                 var y = d.getFullYear();
                 var m = String(d.getMonth() + 1).padStart(2, '0');
                 var day = String(d.getDate()).padStart(2, '0');
@@ -2794,10 +2794,10 @@ function updateRentTotals() {
     var totalDue = 0;
 
     APP.rentData.records.forEach(function(record) {
-        var rRent = parseFloat(record.rentAmount) || 0;
-        var rService = parseFloat(record.serviceCharge) || 0;
-        var rParking = parseFloat(record.parkingCharge) || 0;
-        var rTotal = parseFloat(record.totalAmount) || (rRent + rService + rParking);
+        var rRent = Number.parseFloat(record.rentAmount) || 0;
+        var rService = Number.parseFloat(record.serviceCharge) || 0;
+        var rParking = Number.parseFloat(record.parkingCharge) || 0;
+        var rTotal = Number.parseFloat(record.totalAmount) || (rRent + rService + rParking);
 
         totalRent += rRent;
         totalService += rService;

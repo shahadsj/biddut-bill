@@ -46,6 +46,8 @@ function initFirebase() {
                         if (APP.currentPage) {
                             navigateTo(APP.currentPage);
                         }
+                    }).catch(function(err) {
+                        console.warn('Connected cloud load failed:', err);
                     });
                 }
             } else {
@@ -75,7 +77,7 @@ function getDeviceId() {
 function saveAllToCloud() {
     if (!isFirebaseReady || !APP.currentUser) {
         console.warn('⚠️ Cannot save: Firebase not ready or no user');
-        return Promise.reject('Firebase not ready');
+        return Promise.reject(new Error('Firebase not ready'));
     }
     
     if (isSyncing) {
@@ -355,6 +357,8 @@ function triggerDebouncedCloudSync() {
                 if (APP.currentPage) navigateTo(APP.currentPage);
                 console.log('☁️ Background data sync completed silently');
             }
+        }).catch(function(err) {
+            console.warn('Background sync failed:', err);
         });
     }, 1000);
 }
@@ -435,6 +439,8 @@ function tryFirebaseInit() {
                 if (APP.currentUser && APP.currentPage) {
                     navigateTo(APP.currentPage);
                 }
+            }).catch(function(err) {
+                console.warn('Initial cloud load failed:', err);
             });
         }
     }

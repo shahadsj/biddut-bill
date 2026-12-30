@@ -141,7 +141,7 @@ function getMonthlySlabAnalysis(meterId) {
     
     bills.forEach(function(t) {
         var d = typeof parseTxDate === 'function' ? parseTxDate(t.date || t.timestamp) : new Date(t.date || t.timestamp);
-        if (!d || isNaN(d.getTime())) return;
+        if (!d || Number.isNaN(d.getTime())) return;
         var monthKey = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
         var displayMonth = months[d.getMonth()] + ' ' + d.getFullYear();
         
@@ -179,7 +179,7 @@ function getMonthlySlabAnalysis(meterId) {
     
     recharges.forEach(function(t) {
         var d = typeof parseTxDate === 'function' ? parseTxDate(t.date || t.timestamp) : new Date(t.date || t.timestamp);
-        if (!d || isNaN(d.getTime())) return;
+        if (!d || Number.isNaN(d.getTime())) return;
         var monthKey = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
         if (!monthlyData[monthKey]) {
             var sd = {}, sr = {}, sc = {};
@@ -192,7 +192,7 @@ function getMonthlySlabAnalysis(meterId) {
     });
     
     var sorted = {};
-    Object.keys(monthlyData).sort().forEach(function(key) { sorted[key] = monthlyData[key]; });
+    Object.keys(monthlyData).sort(function(a, b) { return a.localeCompare(b); }).forEach(function(key) { sorted[key] = monthlyData[key]; });
     return sorted;
 }
 
@@ -218,7 +218,7 @@ function switchReportTab(tab) {
     
     if (tab === 'monthly') {
         var vatRate = APP.settings.vatRate || 5;
-        var rebateRate = (APP.settings.rebateRate && APP.settings.rebateRate !== 0.85 && APP.settings.rebateRate !== 0.6) ? APP.settings.rebateRate : 1;
+        var rebateRate = (APP.settings.rebateRate && Math.abs(APP.settings.rebateRate - 0.85) >= 0.005 && Math.abs(APP.settings.rebateRate - 0.6) >= 0.005) ? APP.settings.rebateRate : 1;
         var demandCharge = APP.settings.demandCharge || 210;
         var slabAnalysis = getMonthlySlabAnalysis(APP.activeMeterId);
         var monthlyData = {};
@@ -231,7 +231,7 @@ function switchReportTab(tab) {
         transactions.forEach(function(t) {
             if (t.type !== 'recharge') return;
             var d = typeof parseTxDate === 'function' ? parseTxDate(t.date || t.timestamp) : new Date(t.date || t.timestamp);
-            if (!d || isNaN(d.getTime())) return;
+            if (!d || Number.isNaN(d.getTime())) return;
             var key = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
             if (!monthlyData[key]) {
                 var monthNames = L === 'en' ? 
@@ -256,7 +256,7 @@ function switchReportTab(tab) {
             }
         });
         
-        var sortedMonths = Object.keys(monthlyData).sort().reverse();
+        var sortedMonths = Object.keys(monthlyData).sort(function(a, b) { return a.localeCompare(b); }).reverse();
         
         content.innerHTML = [
             '<style>' +
@@ -315,7 +315,7 @@ function switchReportTab(tab) {
         ].join('');
     } else if (tab === 'slab') {
         var analysis = getMonthlySlabAnalysis(APP.activeMeterId);
-        var sortedMonths = Object.keys(analysis).sort().reverse().filter(function(key) { return analysis[key].totalUnits > 0; });
+        var sortedMonths = Object.keys(analysis).sort(function(a, b) { return a.localeCompare(b); }).reverse().filter(function(key) { return analysis[key].totalUnits > 0; });
         var totalUnits = 0, totalCost = 0;
         sortedMonths.forEach(function(key) { totalUnits += analysis[key].totalUnits; totalCost += analysis[key].totalBill; });
         var slabColors = ['#4CAF50','#8BC34A','#FFC107','#FF9800','#FF5722','#f44336','#9C27B0'];

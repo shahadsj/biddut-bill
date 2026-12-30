@@ -40,7 +40,7 @@ function showCalculator() {
 }
 
 function calcFromUnits() {
-    var units = parseFloat(document.getElementById('calcUnits').value);
+    var units = Number.parseFloat(document.getElementById('calcUnits').value);
     if (!units || units <= 0) {
         document.getElementById('calcResult').style.display = 'none';
         return;
@@ -50,7 +50,7 @@ function calcFromUnits() {
     var tariffRates = (APP.tariffRates && APP.tariffRates.length > 0) ? APP.tariffRates : [];
     var demandCharge = Number(APP.settings.demandCharge) || 0;
     var vatRate = (APP.settings.vatRate !== undefined && APP.settings.vatRate !== null) ? Number(APP.settings.vatRate) : 5.0;
-    var rebateRate = (APP.settings.rebateRate !== undefined && APP.settings.rebateRate !== null && APP.settings.rebateRate !== 0.6) ? Number(APP.settings.rebateRate) : 1.0;
+    var rebateRate = (APP.settings.rebateRate !== undefined && APP.settings.rebateRate !== null && Math.abs(APP.settings.rebateRate - 0.6) >= 0.005) ? Number(APP.settings.rebateRate) : 1.0;
     
     // Calculate Energy Charge across slabs
     var energyCharge = 0;
@@ -120,7 +120,7 @@ function calcFromUnits() {
 }
 
 function calcFromAmount() {
-    var amount = parseFloat(document.getElementById('calcAmount').value);
+    var amount = Number.parseFloat(document.getElementById('calcAmount').value);
     if (!amount || amount <= 0) {
         document.getElementById('calcResult').style.display = 'none';
         return;
@@ -129,7 +129,7 @@ function calcFromAmount() {
     var L = APP.language;
     var demandCharge = Number(APP.settings.demandCharge) || 0;
     var vatRate = (APP.settings.vatRate !== undefined && APP.settings.vatRate !== null) ? Number(APP.settings.vatRate) : 5.0;
-    var rebateRate = (APP.settings.rebateRate !== undefined && APP.settings.rebateRate !== null && APP.settings.rebateRate !== 0.6) ? Number(APP.settings.rebateRate) : 1.0;
+    var rebateRate = (APP.settings.rebateRate !== undefined && APP.settings.rebateRate !== null && Math.abs(APP.settings.rebateRate - 0.6) >= 0.005) ? Number(APP.settings.rebateRate) : 1.0;
     var tariffRates = (APP.tariffRates && APP.tariffRates.length > 0) ? APP.tariffRates : [];
     
     // Net usable for electricity energy charge after demand charge and net VAT-rebate factor

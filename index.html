@@ -35,13 +35,13 @@
     <link rel="manifest" href="manifest.json">
     
     <!-- Icons -->
-    <link rel="icon" type="image/svg+xml" href="favicon.svg?v=2.7.5">
-    <link rel="apple-touch-icon" href="icon-192.png?v=2.7.5">
-    <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png?v=2.7.5">
-    <link rel="apple-touch-icon" sizes="512x512" href="icon-512.png?v=2.7.5">
+    <link rel="icon" type="image/svg+xml" href="favicon.svg?v=2.7.6">
+    <link rel="apple-touch-icon" href="icon-192.png?v=2.7.6">
+    <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png?v=2.7.6">
+    <link rel="apple-touch-icon" sizes="512x512" href="icon-512.png?v=2.7.6">
     
     <!-- Styles -->
-    <link rel="stylesheet" href="css/style.css?v=2.7.5">
+    <link rel="stylesheet" href="css/style.css?v=2.7.6">
     
     <!-- Google Fonts - বাংলা -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -49,12 +49,12 @@
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     
     <!-- Font Awesome Icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" crossorigin="anonymous">
     
     <!-- External Libraries -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" crossorigin="anonymous"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" crossorigin="anonymous"></script>
 </head>
 <body>
     <!-- Auth Container (Login/Register) -->
@@ -73,7 +73,7 @@
                 </div>
                 
                 <nav class="sidebar-nav">
-                    <div class="nav-item active" onclick="navigateTo('dashboard')">
+                    <div class="nav-item active" role="button" tabindex="0" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();this.click();}" onclick="navigateTo('dashboard')">
                         <span class="nav-icon">
                             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                 <rect x="3" y="3" width="7" height="9" rx="1.5" fill="currentColor" fill-opacity="0.25"></rect>
@@ -83,14 +83,14 @@
                             </svg>
                         </span> <span class="nav-text" data-key="sidebarDashboard">ড্যাশবোর্ড</span>
                     </div>
-                    <div class="nav-item" onclick="navigateTo('meters')">
+                    <div class="nav-item" role="button" tabindex="0" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();this.click();}" onclick="navigateTo('meters')">
                         <span class="nav-icon" style="color: #fbbf24;">
                             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                 <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" fill="currentColor" fill-opacity="0.25"></polygon>
                             </svg>
                         </span> <span class="nav-text" data-key="sidebarMeters">মিটার ম্যানেজমেন্ট</span>
                     </div>
-                    <div class="nav-item" onclick="navigateTo('transactions')">
+                    <div class="nav-item" role="button" tabindex="0" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();this.click();}" onclick="navigateTo('transactions')">
                         <span class="nav-icon" style="color: #38bdf8;">
                             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                 <rect x="2" y="5" width="20" height="14" rx="2.5" fill="currentColor" fill-opacity="0.2"></rect>
@@ -99,7 +99,7 @@
                             </svg>
                         </span> <span class="nav-text" data-key="sidebarTransactions">ট্রানজেকশন</span>
                     </div>
-                    <div class="nav-item" onclick="navigateTo('calculator')">
+                    <div class="nav-item" role="button" tabindex="0" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();this.click();}" onclick="navigateTo('calculator')">
                         <span class="nav-icon" style="color: #c084fc;">
                             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                 <rect x="4" y="2" width="16" height="20" rx="3" fill="currentColor" fill-opacity="0.2"></rect>
@@ -109,7 +109,7 @@
                             </svg>
                         </span> <span class="nav-text" data-key="sidebarCalculator">ক্যালকুলেটর</span>
                     </div>
-                    <div class="nav-item" onclick="navigateTo('reports')">
+                    <div class="nav-item" role="button" tabindex="0" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();this.click();}" onclick="navigateTo('reports')">
                         <span class="nav-icon" style="color: #34d399;">
                             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" fill="currentColor" fill-opacity="0.18"></path>
@@ -120,7 +120,7 @@
                             </svg>
                         </span> <span class="nav-text" data-key="sidebarReports">রিপোর্ট</span>
                     </div>
-                    <div class="nav-item" onclick="navigateTo('analytics')">
+                    <div class="nav-item" role="button" tabindex="0" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();this.click();}" onclick="navigateTo('analytics')">
                         <span class="nav-icon" style="color: #f472b6;">
                             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                 <line x1="18" y1="20" x2="18" y2="10"></line>
@@ -130,7 +130,7 @@
                             </svg>
                         </span> <span class="nav-text" data-key="sidebarAnalytics">এনালিটিক্স</span>
                     </div>
-                    <div class="nav-item" onclick="navigateTo('settings')">
+                    <div class="nav-item" role="button" tabindex="0" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();this.click();}" onclick="navigateTo('settings')">
                         <span class="nav-icon" style="color: #cbd5e1;">
                             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                 <circle cx="12" cy="12" r="3" fill="currentColor" fill-opacity="0.25"></circle>
@@ -138,7 +138,7 @@
                             </svg>
                         </span> <span class="nav-text" data-key="sidebarSettings">সেটিংস</span>
                     </div>
-                    <div class="nav-item" onclick="navigateTo('profile')">
+                    <div class="nav-item" role="button" tabindex="0" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();this.click();}" onclick="navigateTo('profile')">
                         <span class="nav-icon" style="color: #60a5fa;">
                             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" fill="currentColor" fill-opacity="0.2"></path>
@@ -148,7 +148,7 @@
                             </svg>
                         </span> <span class="nav-text" data-key="sidebarProfile">ব্যবহারকারী</span>
                     </div>
-                    <div class="nav-item" onclick="navigateTo('backup')">
+                    <div class="nav-item" role="button" tabindex="0" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();this.click();}" onclick="navigateTo('backup')">
                         <span class="nav-icon" style="color: #38bdf8;">
                             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" fill="currentColor" fill-opacity="0.2"></path>
@@ -157,7 +157,7 @@
                             </svg>
                         </span> <span class="nav-text" data-key="sidebarBackup">তথ্য ব্যবস্থাপনা</span>
                     </div>
-                    <div class="nav-item" onclick="navigateTo('expenses')">
+                    <div class="nav-item" role="button" tabindex="0" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();this.click();}" onclick="navigateTo('expenses')">
                         <span class="nav-icon" style="color: #fb923c;">
                             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                 <circle cx="9" cy="21" r="1"></circle>
@@ -166,7 +166,7 @@
                             </svg>
                         </span> <span class="nav-text" data-key="sidebarExpenses">অতিরিক্ত খরচ</span>
                     </div>
-                    <div class="nav-item" onclick="navigateTo('rent')">
+                    <div class="nav-item" role="button" tabindex="0" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();this.click();}" onclick="navigateTo('rent')">
                         <span class="nav-icon" style="color: #4ade80;">
                             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="currentColor" fill-opacity="0.2"></path>
@@ -174,7 +174,7 @@
                             </svg>
                         </span> <span class="nav-text" data-key="sidebarRent">ভাড়া ব্যবস্থাপনা</span>
                     </div>
-                    <div class="nav-item" id="adminNav" style="display:none;" onclick="navigateTo('admin')">
+                    <div class="nav-item" id="adminNav" style="display:none;" role="button" tabindex="0" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();this.click();}" onclick="navigateTo('admin')">
                         <span class="nav-icon" style="color: #fbbf24;">
                             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M2 4l3 12h14l3-12-6 7-4-7-4 7-6-7z" fill="currentColor" fill-opacity="0.25"></path>
@@ -284,7 +284,7 @@
                         </svg>
                     </div>
                     <div class="sidebar-copyright">
-                        © 2026 বিদ্যুৎ বিল সিস্টেম • <span class="sidebar-version-badge" style="background: rgba(255, 255, 255, 0.2); color: #ffffff; padding: 1px 6px; border-radius: 6px; font-weight: 700; font-size: 10px; letter-spacing: 0.5px; border: 1px solid rgba(255, 255, 255, 0.3);">v2.7.5</span>
+                        © 2026 বিদ্যুৎ বিল সিস্টেম • <span class="sidebar-version-badge" style="background: rgba(255, 255, 255, 0.2); color: #ffffff; padding: 1px 6px; border-radius: 6px; font-weight: 700; font-size: 10px; letter-spacing: 0.5px; border: 1px solid rgba(255, 255, 255, 0.3);">v2.7.6</span>
                     </div>
                 </div>
             </div>
@@ -330,7 +330,7 @@
                             <span class="notification-dot"></span>
                         </button>
                         
-                        <div class="header-user-capsule" onclick="navigateTo('profile')" title="প্রোফাইল">
+                        <div class="header-user-capsule" role="button" tabindex="0" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}" onclick="navigateTo('profile')" title="প্রোফাইল">
                             <div class="header-user-avatar">
                                 <span>👤</span>
                             </div>
@@ -369,7 +369,7 @@
             </div>
             
             <div class="form-group">
-                <label>মিটার নির্বাচন করুন <span style="color: #ef4444;">*</span></label>
+                <label for="rentMeterSelect">মিটার নির্বাচন করুন <span style="color: #ef4444;">*</span></label>
                 <select class="form-control" id="rentMeterSelect">
                     <option value="">-- মিটার নির্বাচন করুন --</option>
                 </select>
@@ -377,7 +377,7 @@
             
             <!-- ✅ কাস্টম ক্যালেন্ডার -->
             <div class="form-group">
-                <label>মাস <span style="color: #ef4444;">*</span></label>
+                <label for="rentMonthDisplay">মাস <span style="color: #ef4444;">*</span></label>
                 <div style="position: relative;">
                     <input type="text" class="form-control" id="rentMonthDisplay" 
                            placeholder="মাস নির্বাচন করুন" readonly 
@@ -405,19 +405,19 @@
             </div>
             
             <div class="form-group">
-                <label>ভাড়া (টাকা) <span style="color: #ef4444;">*</span></label>
+                <label for="rentAmount">ভাড়া (টাকা) <span style="color: #ef4444;">*</span></label>
                 <input type="number" class="form-control" id="rentAmount" placeholder="যেমন: 12500" step="0.01" min="0">
             </div>
             
             <div class="form-group">
-                <label>সার্ভিস চার্জ (টাকা)</label>
+                <label for="serviceCharge">সার্ভিস চার্জ (টাকা)</label>
                 <input type="number" class="form-control" id="serviceCharge" placeholder="যেমন: 2500" step="0.01" min="0" value="0">
             </div>
             
             <!-- ✅ পার্কিং চার্জ -->
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
                 <div class="form-group">
-                    <label>পার্কিং টাইপ</label>
+                    <label for="parkingType">পার্কিং টাইপ</label>
                     <select class="form-control" id="parkingType" onchange="updateParkingLabel()">
                         <option value="none">— নেই —</option>
                         <option value="bike">🛵 বাইক</option>
@@ -425,13 +425,13 @@
                     </select>
                 </div>
                 <div class="form-group">
-                    <label>পার্কিং চার্জ (টাকা)</label>
+                    <label for="parkingCharge">পার্কিং চার্জ (টাকা)</label>
                     <input type="number" class="form-control" id="parkingCharge" placeholder="যেমন: 500" step="0.01" min="0" value="0">
                 </div>
             </div>
             
             <div class="form-group">
-                <label>স্ট্যাটাস</label>
+                <label for="rentStatus">স্ট্যাটাস</label>
                 <select class="form-control" id="rentStatus">
                     <option value="paid">পরিশোধিত ✅</option>
                     <option value="pending">বাকি ⏳</option>
@@ -460,7 +460,7 @@
         <!-- ✅ মিটার সিলেক্টর সরানো হয়েছে -->
         
         <div class="form-group">
-            <label>খরচের ধরণ <span style="color: #ef4444;">*</span></label>
+            <label for="expenseType">খরচের ধরণ <span style="color: #ef4444;">*</span></label>
             <select class="form-control" id="expenseType">
                 <option value="bazar">🛒 বাজার</option>
                 <option value="gas">🪔 গ্যাস সিলিন্ডার</option>
@@ -474,7 +474,7 @@
         </div>
         
         <div class="form-group">
-            <label>মাস <span style="color: #ef4444;">*</span></label>
+            <label for="expenseMonthDisplay">মাস <span style="color: #ef4444;">*</span></label>
             <div style="position: relative;">
                 <input type="text" class="form-control" id="expenseMonthDisplay" 
                        placeholder="মাস নির্বাচন করুন" readonly 
@@ -502,12 +502,12 @@
         </div>
         
         <div class="form-group">
-            <label>খরচের বিবরণ</label>
+            <label for="expenseDescription">খরচের বিবরণ</label>
             <input type="text" class="form-control" id="expenseDescription" placeholder="যেমন: মাসিক বাজার">
         </div>
         
         <div class="form-group">
-            <label>পরিমাণ (টাকা) <span style="color: #ef4444;">*</span></label>
+            <label for="expenseAmount">পরিমাণ (টাকা) <span style="color: #ef4444;">*</span></label>
             <input type="number" class="form-control" id="expenseAmount" placeholder="যেমন: 5000" step="0.01" min="0">
         </div>
         
@@ -526,26 +526,26 @@
     </div>
 
     <!-- Firebase SDK -->
-    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js" crossorigin="anonymous"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js" crossorigin="anonymous"></script>
 
     <!-- JavaScript Files -->
-    <script src="js/utils.js?v=2.7.5"></script>
-    <script src="js/auth.js?v=2.7.5"></script>
-    <script src="js/app.js?v=2.7.5"></script>
-    <script src="js/firebase-init.js?v=2.7.5"></script>
-    <script src="js/dashboard.js?v=2.7.5"></script>
-    <script src="js/meters.js?v=2.7.5"></script>
-    <script src="js/transactions.js?v=2.7.5"></script>
-    <script src="js/calculator.js?v=2.7.5"></script>
-    <script src="js/reports.js?v=2.7.5"></script>
-    <script src="js/analytics.js?v=2.7.5"></script>
-    <script src="js/settings.js?v=2.7.5"></script>
-    <script src="js/backup.js?v=2.7.5"></script>
-    <script src="js/admin.js?v=2.7.5"></script>
-    <script src="js/profile.js?v=2.7.5"></script>
-    <script src="js/rent.js?v=2.7.5"></script>
-    <script src="js/expenses.js?v=2.7.5"></script>
+    <script src="js/utils.js?v=2.7.6"></script>
+    <script src="js/auth.js?v=2.7.6"></script>
+    <script src="js/app.js?v=2.7.6"></script>
+    <script src="js/firebase-init.js?v=2.7.6"></script>
+    <script src="js/dashboard.js?v=2.7.6"></script>
+    <script src="js/meters.js?v=2.7.6"></script>
+    <script src="js/transactions.js?v=2.7.6"></script>
+    <script src="js/calculator.js?v=2.7.6"></script>
+    <script src="js/reports.js?v=2.7.6"></script>
+    <script src="js/analytics.js?v=2.7.6"></script>
+    <script src="js/settings.js?v=2.7.6"></script>
+    <script src="js/backup.js?v=2.7.6"></script>
+    <script src="js/admin.js?v=2.7.6"></script>
+    <script src="js/profile.js?v=2.7.6"></script>
+    <script src="js/rent.js?v=2.7.6"></script>
+    <script src="js/expenses.js?v=2.7.6"></script>
 
     <!-- ==================== PWA SCRIPT ==================== -->
     <script>
@@ -568,6 +568,7 @@
         // 2. PWA INSTALL PROMPT - RELIABLE & UNIVERSAL
         // ============================================================
         let installBanner = null;
+        let deferredPrompt = window.deferredPrompt || null;
         let isInstalled = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true || window.isAppInstalled === true;
 
         if (isInstalled) {

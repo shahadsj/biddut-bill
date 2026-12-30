@@ -265,6 +265,8 @@ function restoreFromJSON(event) {
             if (typeof saveAllToCloud === 'function') {
                 saveAllToCloud().then(function() {
                     console.log('☁️ Data restored and saved to Firebase');
+                }).catch(function(err) {
+                    console.warn('Backup cloud save failed:', err);
                 });
             }
             

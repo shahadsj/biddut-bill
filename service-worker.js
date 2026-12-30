@@ -2,7 +2,7 @@
 // Biddut Bill - PWA Service Worker
 // Version: 2.0.0
 
-const CACHE_NAME = 'biddut-bill-v2.7.5';
+const CACHE_NAME = 'biddut-bill-v2.7.6';
 const OFFLINE_URL = './index.html';
 
 // Files to cache
@@ -116,24 +116,20 @@ self.addEventListener('fetch', function(event) {
         return fetch(fetchRequest)
           .then(function(response) {
             // Check if we received a valid response
-            if (!response || response.status !== 200 || response.type !== 'basic') {
-              return response;
-            }
-            
-            // Clone the response
-            var responseToCache = response.clone();
-            
-            // Cache the fetched response
-            caches.open(CACHE_NAME)
-              .then(function(cache) {
-                try {
-                  cache.put(event.request, responseToCache);
-                  console.log('[ServiceWorker] Cached:', event.request.url);
-                } catch (e) {
+            if (response && response.status === 200 && response.type === 'basic') {
+              // Clone the response
+              var responseToCache = response.clone();
+              // Cache the fetched response
+              caches.open(CACHE_NAME)
+                .then(function(cache) {
+                  return cache.put(event.request, responseToCache).then(function() {
+                    console.log('[ServiceWorker] Cached:', event.request.url);
+                  });
+                })
+                .catch(function(e) {
                   console.warn('[ServiceWorker] Cache put failed:', e);
-                }
-              });
-            
+                });
+            }
             return response;
           })
           .catch(function(error) {
@@ -148,6 +144,9 @@ self.addEventListener('fetch', function(event) {
 
 // ==================== MESSAGE HANDLING ====================
 self.addEventListener('message', function(event) {
+  if (event.origin && event.origin !== self.location.origin) {
+    return;
+  }
   if (event.data && event.data.type === 'SKIP_WAITING') {
     self.skipWaiting();
   }

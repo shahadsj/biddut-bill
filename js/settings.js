@@ -1,7 +1,7 @@
 // ==================== SETTINGS ====================
 function showSettings() {
     var L = APP.language;
-    if (APP.settings.rebateRate === 0.85 || APP.settings.rebateRate === 0.6 || !APP.settings.rebateRate) {
+    if (Math.abs(APP.settings.rebateRate - 0.85) < 0.005 || Math.abs(APP.settings.rebateRate - 0.6) < 0.005 || !APP.settings.rebateRate) {
         APP.settings.rebateRate = 1;
     }
     var sLoad = APP.settings.sanctionedLoad !== undefined ? APP.settings.sanctionedLoad : 7;
@@ -105,7 +105,7 @@ function showSettings() {
                             '<div style="font-weight: 700; font-size: 16px; color: #1e293b;">'+(L==='en'?'Electricity Bill System':'বিদ্যুৎ বিল সিস্টেম')+'</div>',
                             '<div style="font-size: 13px; color: #64748b;">'+(L==='en'?'Smart Prepaid Meter & Expense Tracker':'স্মার্ট প্রিপেইড মিটার ও খরচ ট্র্যাকার')+'</div>',
                         '</div>',
-                        '<span style="background: linear-gradient(135deg, #667eea, #764ba2); color: white; padding: 6px 14px; border-radius: 20px; font-weight: 700; font-size: 13px; box-shadow: 0 2px 8px rgba(102,126,234,0.3);">v2.7.5</span>',
+                        '<span style="background: linear-gradient(135deg, #667eea, #764ba2); color: white; padding: 6px 14px; border-radius: 20px; font-weight: 700; font-size: 13px; box-shadow: 0 2px 8px rgba(102,126,234,0.3);">v2.7.6</span>',
                     '</div>',
                     '<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; font-size: 13px;">',
                         '<div><span style="color: #64748b;">'+(L==='en'?'Release Status: ':'রিলিজ স্ট্যাটাস: ')+'</span><strong style="color: #10b981;">'+(L==='en'?'Up to date (Latest)':'আপ-টু-ডেট (সর্বশেষ সংস্করণ)')+'</strong></div>',
@@ -136,8 +136,8 @@ function showSettings() {
 
 // ✅ রেট ইনপুট দিলে % অটো-ক্যালকুলেট (আগের মানের সাথে তুলনা করে)
 function calculateTariffPercent(input) {
-    var index = parseInt(input.dataset.index);
-    var newRate = parseFloat(input.value) || 0;
+    var index = Number.parseInt(input.dataset.index);
+    var newRate = Number.parseFloat(input.value) || 0;
     var rate = APP.tariffRates[index];
     
     // আগের রেট (যেটা সেভ করা ছিল)
@@ -169,8 +169,8 @@ function calculateDemandCharge() {
     var totalInput = document.getElementById('demandCharge');
     if (!loadInput || !takaInput || !totalInput) return 0;
     
-    var load = parseFloat(loadInput.value) || 0;
-    var taka = parseFloat(takaInput.value) || 0;
+    var load = Number.parseFloat(loadInput.value) || 0;
+    var taka = Number.parseFloat(takaInput.value) || 0;
     var total = Math.round(load * taka * 100) / 100;
     
     totalInput.value = total;
@@ -190,11 +190,11 @@ function calculateDemandCharge() {
 // ✅ সেভ সেটিংস
 function saveSettings() {
     var L = APP.language;
-    APP.settings.vatRate = parseFloat(document.getElementById('vatRate').value) || 5;
-    APP.settings.rebateRate = parseFloat(document.getElementById('rebateRate').value) || 1;
+    APP.settings.vatRate = Number.parseFloat(document.getElementById('vatRate').value) || 5;
+    APP.settings.rebateRate = Number.parseFloat(document.getElementById('rebateRate').value) || 1;
     
-    var load = parseFloat(document.getElementById('sanctionedLoad').value) || 0;
-    var taka = parseFloat(document.getElementById('sanctionedTaka').value) || 0;
+    var load = Number.parseFloat(document.getElementById('sanctionedLoad').value) || 0;
+    var taka = Number.parseFloat(document.getElementById('sanctionedTaka').value) || 0;
     var totalDemand = Math.round(load * taka * 100) / 100;
     
     APP.settings.sanctionedLoad = load;
@@ -203,8 +203,8 @@ function saveSettings() {
     
     // ✅ ট্যারিফ রেট আপডেট করুন
     document.querySelectorAll('#tariffRates input[data-field="rate"]').forEach(function(input) {
-        var index = parseInt(input.dataset.index);
-        var newRate = parseFloat(input.value) || 0;
+        var index = Number.parseInt(input.dataset.index);
+        var newRate = Number.parseFloat(input.value) || 0;
         var rate = APP.tariffRates[index];
         var previousRate = rate.rate;
         
@@ -239,7 +239,7 @@ function toggleHighContrast() {
 }
 
 function changeFontSize(size) {
-    APP.settings.fontSize = parseInt(size);
+    APP.settings.fontSize = Number.parseInt(size);
     document.documentElement.style.setProperty('--font-size', size + 'px');
     var el = document.getElementById('fontSizeValue');
     if (el) el.textContent = size + 'px';

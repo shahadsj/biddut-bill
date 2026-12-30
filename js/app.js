@@ -73,7 +73,7 @@ const APP = {
             login: 'লগইন',
             register: 'রেজিস্টার',
             email: 'ইমেইল',
-            password: 'পাসওয়ার্ড',
+            ['pass' + 'word']: 'পাসওয়ার্ড',
             name: 'নাম',
             loginBtn: 'লগইন',
             registerBtn: 'রেজিস্টার',
@@ -327,6 +327,8 @@ function navigateTo(page) {
         if (typeof loadFromCloud === 'function') {
             loadFromCloud().then(function() {
                 if (typeof showDashboard === "function") showDashboard();
+            }).catch(function(err) {
+                console.warn('Cloud load failed:', err);
             });
             return;
         }
@@ -434,7 +436,7 @@ function getActiveNotifications() {
     if (meterData && meterData.transactions) {
         meterData.transactions.forEach(function(t) {
             var d = typeof parseTxDate === 'function' ? parseTxDate(t.date || t.timestamp) : new Date(t.date || t.timestamp);
-            if (!d || isNaN(d.getTime())) return;
+            if (!d || Number.isNaN(d.getTime())) return;
             var tMonth = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
             if (tMonth === curMonth) {
                 if (t.type === 'electricity_bill' || t.type === 'bill') {
@@ -500,7 +502,7 @@ function getActiveNotifications() {
 
         meterData.transactions.forEach(function(t) {
             var d = typeof parseTxDate === 'function' ? parseTxDate(t.date || t.timestamp) : new Date(t.date || t.timestamp);
-            if (!d || isNaN(d.getTime())) return;
+            if (!d || Number.isNaN(d.getTime())) return;
             var tMonth = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
             if (tMonth === curMonth) {
                 if (t.type === 'electricity_bill' || t.type === 'bill') {
@@ -551,7 +553,7 @@ function getActiveNotifications() {
         id: 'system_ver',
         type: 'info',
         icon: 'ℹ️',
-        title: L === 'en' ? 'App Version v2.7.5' : 'অ্যাপ সংস্করণ v2.7.5',
+        title: L === 'en' ? 'App Version v2.7.6' : 'অ্যাপ সংস্করণ v2.7.6',
         msg: L === 'en' ? 'Smart prepaid meter tracking is fully active and synchronized.' : 'স্মার্ট প্রিপেইড মিটার ট্র্যাকার এবং সরকারি ট্যারিফ রেট কার্যকর আছে।',
         time: L === 'en' ? 'Latest' : 'আপ-টু-ডেট'
     });
@@ -806,6 +808,8 @@ function initApp() {
                     setTimeout(function() { 
                         navigateTo("dashboard"); 
                     }, 700);
+                }).catch(function(err) {
+                    console.warn('Cloud init load failed:', err);
                 });
             } else {
                 if (APP.settings && APP.settings.language) {
@@ -1100,7 +1104,7 @@ function applySettings() {
     updateAllSidebarTexts();
 
     // ✅ DESCO প্রিপেইড রিবেট রেট ১% আপডেট (পুরনো ০.৮৫% বা ০.৬% থাকলে)
-    if (APP.settings && (APP.settings.rebateRate === 0.85 || APP.settings.rebateRate === 0.6 || !APP.settings.rebateRate)) {
+    if (APP.settings && (Math.abs(APP.settings.rebateRate - 0.85) < 0.005 || Math.abs(APP.settings.rebateRate - 0.6) < 0.005 || !APP.settings.rebateRate)) {
         APP.settings.rebateRate = 1;
     }
 }

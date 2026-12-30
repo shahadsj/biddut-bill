@@ -131,7 +131,7 @@ function showAnalytics() {
     transactions.forEach(function(t) {
         if (t.type !== 'electricity_bill' && t.type !== 'bill') return;
         var d = typeof parseTxDate === 'function' ? parseTxDate(t.date || t.timestamp) : new Date(t.date || t.timestamp);
-        if (!d || isNaN(d.getTime())) return;
+        if (!d || Number.isNaN(d.getTime())) return;
         var amt = Number(t.amount) || 0;
         var u = Number(t.units) || 0;
         var y = d.getFullYear(), m = d.getMonth(), day = d.getDate();
@@ -587,6 +587,7 @@ function drawAnalyticsCharts(trendLabels, trendRecharge, trendExpense, yearLabel
 function loadChartJsFromCDN() {
     var script = document.createElement('script');
     script.src = 'https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js';
+    script.crossOrigin = 'anonymous';
     script.onload = function() {
         console.log('✅ Chart.js loaded from CDN');
         showToast('Chart.js লোড হয়েছে!', 'success');
@@ -623,7 +624,7 @@ function exportAnalytics() {
 
         // 1. Monthly Summary Sheet
         var monthlySummary = (typeof getMonthlySummary === 'function') ? getMonthlySummary(APP.activeMeterId) : {};
-        var monthlyRows = Object.keys(monthlySummary).sort().reverse().map(function(k) {
+        var monthlyRows = Object.keys(monthlySummary).sort(function(a, b) { return a.localeCompare(b); }).reverse().map(function(k) {
             var m = monthlySummary[k];
             var row = {};
             row[L === 'en' ? 'Month' : 'মাস'] = m.displayMonth || k;
