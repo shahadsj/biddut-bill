@@ -323,7 +323,7 @@ function switchReportTab(tab) {
                         '</div>',
                         '<div class="monthly-footer" style="flex-wrap:wrap;gap:10px;">',
                             '<div class="monthly-footer-left" style="flex-wrap:wrap;gap:14px;">',
-                                '<span>&#x1F522; '+(L==='en'?'Recharges:':'রিচার্জ:')+' <span class="monthly-pill" style="padding:3px 10px;font-size:12px;">'+m.rechargeCount+(L==='en'?'':'টি')+'</span></span>',
+                                '<span style="display:inline-flex;align-items:center;gap:5px;"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" style="flex-shrink:0;" aria-hidden="true"><circle cx="11" cy="12" r="9.5" fill="#ecfdf5" stroke="#10b981" stroke-width="1.8"/><text x="11" y="13" dominant-baseline="central" text-anchor="middle" font-size="13" font-weight="800" fill="#059669" font-family="\'Noto Sans Bengali\', sans-serif">৳</text><circle cx="19" cy="6" r="4.5" fill="#10b981"/><path d="M19 3.8v4M17.3 6.2L19 7.9l1.7-1.7" stroke="#fff" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>'+(L==='en'?'Recharges:':'রিচার্জ:')+' <span class="monthly-pill" style="padding:3px 10px;font-size:12px;">'+m.rechargeCount+(L==='en'?'':'টি')+'</span></span>',
                                 '<span>&#x1F4CC; '+(L==='en'?'Bills:':'বিল:')+' <span class="monthly-pill" style="padding:3px 10px;font-size:12px;background:#d97706;">'+billCount+(L==='en'?'':'টি')+'</span></span>',
                                 '<span>&#x26A1; '+(L==='en'?'Units:':'ইউনিট:')+' <span class="monthly-pill" style="padding:3px 10px;font-size:12px;background:#4f46e5;">'+billUnits.toFixed(2)+' kWh</span></span>',
                             '</div>',
