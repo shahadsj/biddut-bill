@@ -324,6 +324,8 @@ function getDemandVatRebateSummary(meterId) {
     let totalDemand = 0;
     let totalVat = 0;
     let totalRebate = 0;
+    let totalMeterRent = 0;
+    let totalDues = 0;
     let totalNet = 0;
     let rechargeCount = 0;
     
@@ -333,6 +335,8 @@ function getDemandVatRebateSummary(meterId) {
                 totalDemand += Number(t.deductions.demandCharge) || 0;
                 totalVat += Number(t.deductions.vat) || 0;
                 totalRebate += Number(t.deductions.rebate) || 0;
+                totalMeterRent += Number(t.deductions.meterRent) || 0;
+                totalDues += Number(t.deductions.dues) || 0;
                 totalNet += Number(t.deductions.netAmount) || 0;
             }
             rechargeCount++;
@@ -343,6 +347,8 @@ function getDemandVatRebateSummary(meterId) {
         totalDemand: Math.round(totalDemand * 100) / 100,
         totalVat: Math.round(totalVat * 100) / 100,
         totalRebate: Math.round(totalRebate * 100) / 100,
+        totalMeterRent: Math.round(totalMeterRent * 100) / 100,
+        totalDues: Math.round(totalDues * 100) / 100,
         totalNet: Math.round(totalNet * 100) / 100,
         rechargeCount: rechargeCount
     };
@@ -1120,6 +1126,7 @@ function showDashboard() {
         : {};
     
     const summary = getDemandVatRebateSummary(APP.activeMeterId);
+    const totalExpenseWithCharges = Math.round((totalExpense + (summary.totalDemand || 0) + (summary.totalVat || 0) + (summary.totalMeterRent || 0) + (summary.totalDues || 0) - (summary.totalRebate || 0)) * 100) / 100;
     const monthBreakdown = getCurrentMonthBreakdown(APP.activeMeterId);
     var breakdownTotal = (monthBreakdown.bill || 0) + (monthBreakdown.demand || 0) + (monthBreakdown.vat || 0) + (monthBreakdown.rebate || 0);
     var billPct = breakdownTotal > 0 ? (((monthBreakdown.bill || 0) / breakdownTotal) * 100).toFixed(1) : '0.0';
@@ -1202,13 +1209,32 @@ function showDashboard() {
             var prevUnits = prevMonth.units || 0;
 
             return {
-                totalRecharge: calcPercentageTrend(currRecharge, prevRecharge),
-                totalExpense: calcPercentageTrend(currExpense, prevExpense),
-                totalTransactions: calcPercentageTrend(currTxCount, prevTxCount),
-                monthlyAvgExpense: calcPercentageTrend(currExpense, monthlyAvgExpense),
-                totalKWH: calcPercentageTrend(currUnits, prevUnits),
-                monthlyAvgKWH: calcPercentageTrend(currUnits, monthlyAvgKWH),
-                lastExpense: calcPercentageTrend(currExpense, prevExpense)
+                totalRecharge: Object.assign(calcPercentageTrend(currRecharge, prevRecharge), {
+                    tooltip: L === 'en' ? 'vs last month' : 'গত মাসের তুলনায়'
+                }),
+                totalExpense: Object.assign(calcPercentageTrend(currExpense, prevExpense), {
+                    invertColors: true,
+                    tooltip: L === 'en' ? 'Electricity usage vs last month' : 'গত মাসের তুলনায় বিদ্যুৎ বিল'
+                }),
+                totalTransactions: Object.assign(calcPercentageTrend(currTxCount, prevTxCount), {
+                    tooltip: L === 'en' ? 'vs last month' : 'গত মাসের তুলনায়'
+                }),
+                monthlyAvgExpense: Object.assign(calcPercentageTrend(currExpense, monthlyAvgExpense), {
+                    invertColors: true,
+                    tooltip: L === 'en' ? 'Current month vs monthly average' : 'মাসিক গড়ের তুলনায় চলতি মাস'
+                }),
+                totalKWH: Object.assign(calcPercentageTrend(currUnits, prevUnits), {
+                    invertColors: true,
+                    tooltip: L === 'en' ? 'vs last month' : 'গত মাসের তুলনায়'
+                }),
+                monthlyAvgKWH: Object.assign(calcPercentageTrend(currUnits, monthlyAvgKWH), {
+                    invertColors: true,
+                    tooltip: L === 'en' ? 'Current month vs monthly average' : 'মাসিক গড়ের তুলনায় চলতি মাস'
+                }),
+                lastExpense: Object.assign(calcPercentageTrend(currExpense, prevExpense), {
+                    invertColors: true,
+                    tooltip: L === 'en' ? 'vs last month' : 'গত মাসের তুলনায়'
+                })
             };
         } catch(err) {
             console.error('calculateDashboardTrends error:', err);
@@ -1288,13 +1314,15 @@ function showDashboard() {
             var arrow = isUp ? '↗' : '↘';
             var sign = isUp ? '+' : '-';
             var trendVal = (trend.value !== undefined && trend.value !== null) ? trend.value : '0.0';
+            var badgeCls = trend.invertColors ? (isUp ? 'down' : 'up') : (isUp ? 'up' : 'down');
+            var badgeTitle = trend.tooltip ? ` title="${trend.tooltip}"` : '';
             badgeHtml = `
-                <span class="trend-badge ${isUp ? 'up' : 'down'}">
+                <span class="trend-badge ${badgeCls}"${badgeTitle}>
                     ${arrow} ${sign}${trendVal}%
                 </span>
             `;
         }
-        var subTextHtml = subText ? `<div class="stat-subtext" title="${subText}">${subText}</div>` : '';
+        var subTextHtml = subText ? `<div class="stat-subtext" title="${String(subText).replace(/<[^>]*>/g, ' ').trim()}">${subText}</div>` : '';
         var clickAttr = onClick ? ` onclick="${onClick}" role="button" tabindex="0"` : '';
         var clickCls = onClick ? ' stat-card-clickable' : '';
         return `
@@ -1775,7 +1803,17 @@ function showDashboard() {
         ============================================================ -->
         <div class="kpi-grid">
             ${createStatCard('wallet', L === 'en' ? 'Total Recharge' : 'মোট রিচার্জ', `৳ ${totalRecharge.toFixed(2)}`, 'linear-gradient(135deg, #6366f1, #4f46e5)', trends.totalRecharge, '', "navigateTo('transactions')")}
-            ${createStatCard('taka', L === 'en' ? 'Total Expense' : 'মোট খরচ', `৳ ${totalExpense.toFixed(2)}`, 'linear-gradient(135deg, #ec4899, #f43f5e)', trends.totalExpense, '', "navigateTo('reports')")}
+            ${createStatCard(
+                'taka',
+                L === 'en' ? 'Total Expense' : 'মোট খরচ',
+                `৳ ${totalExpense.toFixed(2)}`,
+                'linear-gradient(135deg, #ec4899, #f43f5e)',
+                trends.totalExpense,
+                L === 'en'
+                    ? `Usage only · vs last mo.<br><strong style="color:var(--text-primary,#1e293b);font-weight:600;">With charges: ৳ ${totalExpenseWithCharges.toFixed(2)}</strong>`
+                    : `শুধু বিল · গত মাসের তুলনায়<br><strong style="color:var(--text-primary,#1e293b);font-weight:600;">চার্জসহ: ৳ ${totalExpenseWithCharges.toFixed(2)}</strong>`,
+                "navigateTo('reports')"
+            )}
             ${createStatCard('chart', L === 'en' ? 'Monthly Avg Expense' : 'মাসিক গড় খরচ', `৳ ${monthlyAvgExpense.toFixed(2)}`, 'linear-gradient(135deg, #10b981, #059669)', trends.monthlyAvgExpense, '', "navigateTo('analytics')")}
             ${createStatCard('calendar', L === 'en' ? 'Daily Avg Expense' : 'দৈনিক গড় খরচ', `৳ ${dailyAvgData.dailyExpense.toFixed(2)}`, 'linear-gradient(135deg, #0ea5e9, #0284c7)', { badgeText: `${formatToBengaliNumerals(dailyAvgData.billingDays)} ${L === 'en' ? 'Days' : 'দিন'}` }, L === 'en' ? `${dailyAvgData.billingDays} days in this month` : `${formatToBengaliNumerals(dailyAvgData.billingDays)} দিনের গড়`, "navigateTo('analytics')")}
 
