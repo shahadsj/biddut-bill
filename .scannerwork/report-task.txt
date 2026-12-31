@@ -2,5 +2,5 @@ projectKey=biddut-bill
 serverUrl=http://192.168.241.72
 serverVersion=26.12.0.136340
 dashboardUrl=http://192.168.241.72/dashboard?id=biddut-bill
-ceTaskId=807ee84c-4216-4f2b-be29-6905245dcf5b
-ceTaskUrl=http://192.168.241.72/api/ce/task?id=807ee84c-4216-4f2b-be29-6905245dcf5b
+ceTaskId=65b47974-3c2f-4c51-aafa-fda7aef7ed1a
+ceTaskUrl=http://192.168.241.72/api/ce/task?id=65b47974-3c2f-4c51-aafa-fda7aef7ed1a

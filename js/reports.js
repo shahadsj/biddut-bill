@@ -292,6 +292,12 @@ function switchReportTab(tab) {
                 var afterVat = Math.max(0, rechargeAmount - vat - dc);
                 var rebate = (m.totalRebate !== undefined && m.totalRebate !== null) ? m.totalRebate : (hasRecharge ? Math.round((afterVat * rebateRate / (100 + rebateRate)) * 100) / 100 : 0);
                 var netUsable = (m.totalNet !== undefined && m.totalNet !== null) ? m.totalNet : (hasRecharge ? Math.round((rechargeAmount - dc - vat + rebate) * 100) / 100 : 0);
+                var usageCost = Math.round((Number(m.billTotal) || 0) * 100) / 100;
+                var monthRemaining = Math.round((netUsable - usageCost) * 100) / 100;
+                var billUnits = Math.round((Number(m.billUnits) || 0) * 100) / 100;
+                var billCount = m.billCount || 0;
+                var remColor = monthRemaining >= 0 ? '#4f46e5' : '#dc2626';
+                var remBg = monthRemaining >= 0 ? '#eef2ff' : '#fef2f2';
 
                 var mc = getMonthColor(m.display);
                 return [
@@ -302,11 +308,19 @@ function switchReportTab(tab) {
                         '</div>',
                         '<div class="monthly-tiles">',
                             '<div class="monthly-tile" style="background:#f0faf0;"><div class="monthly-tile-left"><span style="font-size:16px;">&#x1F4CB;</span><span>'+(L==='en'?'Net Usable':'ব্যবহারযোগ্য ব্যালেন্স')+'</span></div><div class="monthly-tile-right" style="color:#10b981;">'+netUsable.toFixed(2)+' '+(L==='en'?'Taka':'টাকা')+'</div></div>',
+                            '<div class="monthly-tile" style="background:#fffbeb;"><div class="monthly-tile-left"><span style="font-size:16px;">&#x26A1;</span><span>'+(L==='en'?'Electricity Cost (Usage)':'বিদ্যুৎ খরচ (আসল ব্যবহার)')+'</span></div><div class="monthly-tile-right" style="color:#d97706;">'+usageCost.toFixed(2)+' '+(L==='en'?'Taka':'টাকা')+'</div></div>',
+                            '<div class="monthly-tile" style="background:'+remBg+';"><div class="monthly-tile-left"><span style="font-size:16px;">&#x1F4CA;</span><span>'+(L==='en'?'Remaining (Net - Usage)':'অবশিষ্ট (Net - খরচ)')+'</span></div><div class="monthly-tile-right" style="color:'+remColor+';">'+monthRemaining.toFixed(2)+' '+(L==='en'?'Taka':'টাকা')+'</div></div>',
                             '<div class="monthly-tile" style="background:#fffbe6;"><div class="monthly-tile-left"><span style="font-size:16px;">&#x26A1;</span><span>'+(L==='en'?'Demand Charge':'ডিমান্ড চার্জ')+'</span></div><div class="monthly-tile-right" style="color:#e67e22;">'+dc.toFixed(2)+' '+(L==='en'?'Taka':'টাকা')+'</div></div>',
                             '<div class="monthly-tile" style="background:#f3e8ff;"><div class="monthly-tile-left"><span style="font-size:16px;">&#x1F9FE;</span><span>VAT ('+vatRate+'%)</span></div><div class="monthly-tile-right" style="color:#8b5cf6;">'+vat.toFixed(2)+' '+(L==='en'?'Taka':'টাকা')+'</div></div>',
                             '<div class="monthly-tile" style="background:#fce4ec;"><div class="monthly-tile-left"><span style="font-size:16px;">&#x1F4B0;</span><span>'+(L==='en'?'Rebate':'রিবেট')+' ('+rebateRate+'%)</span></div><div class="monthly-tile-right" style="color:#059669;">'+rebate.toFixed(2)+' '+(L==='en'?'Taka':'টাকা')+'</div></div>',
                         '</div>',
-                        '<div class="monthly-footer"><div class="monthly-footer-left"><span>&#x1F522; '+(L==='en'?'Recharges:':'রিচার্জ সংখ্যা:')+'</span></div><span class="monthly-pill">'+m.rechargeCount+'টি</span></div>',
+                        '<div class="monthly-footer" style="flex-wrap:wrap;gap:10px;">',
+                            '<div class="monthly-footer-left" style="flex-wrap:wrap;gap:14px;">',
+                                '<span>&#x1F522; '+(L==='en'?'Recharges:':'রিচার্জ:')+' <span class="monthly-pill" style="padding:3px 10px;font-size:12px;">'+m.rechargeCount+(L==='en'?'':'টি')+'</span></span>',
+                                '<span>&#x1F4CC; '+(L==='en'?'Bills:':'বিল:')+' <span class="monthly-pill" style="padding:3px 10px;font-size:12px;background:#d97706;">'+billCount+(L==='en'?'':'টি')+'</span></span>',
+                                '<span>&#x26A1; '+(L==='en'?'Units:':'ইউনিট:')+' <span class="monthly-pill" style="padding:3px 10px;font-size:12px;background:#4f46e5;">'+billUnits.toFixed(2)+' kWh</span></span>',
+                            '</div>',
+                        '</div>',
                     '</div>',
                 ].join('');
             }).join(''),
