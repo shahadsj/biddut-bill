@@ -284,7 +284,7 @@ function getCurrentMonthBreakdown(meterId) {
     var curYear = now.getFullYear();
     var curMonth = now.getMonth();
 
-    var bill = 0, demand = 0, vat = 0, rebate = 0;
+    var bill = 0, demand = 0, vat = 0, rebate = 0, meterRent = 0, dues = 0;
     transactions.forEach(function(t) {
         if (!t) return;
         var d = typeof parseTxDate === 'function' ? parseTxDate(t.date || t.timestamp) : new Date(t.date || t.timestamp);
@@ -297,6 +297,8 @@ function getCurrentMonthBreakdown(meterId) {
             demand += (Number(t.deductions.demandCharge) || 0);
             vat += (Number(t.deductions.vat) || 0);
             rebate += (Number(t.deductions.rebate) || 0);
+            meterRent += (Number(t.deductions.meterRent) || 0);
+            dues += (Number(t.deductions.dues) || 0);
         }
     });
 
@@ -304,6 +306,8 @@ function getCurrentMonthBreakdown(meterId) {
     demand = Math.round(demand * 100) / 100;
     vat = Math.round(vat * 100) / 100;
     rebate = Math.round(rebate * 100) / 100;
+    meterRent = Math.round(meterRent * 100) / 100;
+    dues = Math.round(dues * 100) / 100;
     var totalCost = Math.round((bill + demand + vat) * 100) / 100;
 
     return {
@@ -311,6 +315,8 @@ function getCurrentMonthBreakdown(meterId) {
         demand: demand,
         vat: vat,
         rebate: rebate,
+        meterRent: meterRent,
+        dues: dues,
         totalCost: totalCost
     };
 }
@@ -1126,7 +1132,6 @@ function showDashboard() {
         : {};
     
     const summary = getDemandVatRebateSummary(APP.activeMeterId);
-    const totalExpenseWithCharges = Math.round((totalExpense + (summary.totalDemand || 0) + (summary.totalVat || 0) + (summary.totalMeterRent || 0) + (summary.totalDues || 0) - (summary.totalRebate || 0)) * 100) / 100;
     const monthBreakdown = getCurrentMonthBreakdown(APP.activeMeterId);
     var breakdownTotal = (monthBreakdown.bill || 0) + (monthBreakdown.demand || 0) + (monthBreakdown.vat || 0) + (monthBreakdown.rebate || 0);
     var billPct = breakdownTotal > 0 ? (((monthBreakdown.bill || 0) / breakdownTotal) * 100).toFixed(1) : '0.0';
@@ -1275,6 +1280,8 @@ function showDashboard() {
     });
 
     // Calculate Month Units for Slab Tracking (resets to 0 at start of every calendar month)
+    var monthExpenseWithCharges = Math.round((monthExpense + (monthBreakdown.demand || 0) + (monthBreakdown.vat || 0) + (monthBreakdown.meterRent || 0) + (monthBreakdown.dues || 0) - (monthBreakdown.rebate || 0)) * 100) / 100;
+    var curMonthShortLabel = L === 'en' ? chartMonthsEn[now.getMonth()] : chartMonthsBn[now.getMonth()];
     var monthUnits = 0;
     (transactions || []).forEach(function(t) {
         if (t.type === 'bill' || t.type === 'electricity_bill') {
@@ -1805,13 +1812,13 @@ function showDashboard() {
             ${createStatCard('wallet', L === 'en' ? 'Total Recharge' : 'মোট রিচার্জ', `৳ ${totalRecharge.toFixed(2)}`, 'linear-gradient(135deg, #6366f1, #4f46e5)', trends.totalRecharge, '', "navigateTo('transactions')")}
             ${createStatCard(
                 'taka',
-                L === 'en' ? 'Total Expense' : 'মোট খরচ',
-                `৳ ${totalExpense.toFixed(2)}`,
+                L === 'en' ? 'This Month Expense' : 'চলতি মাসের খরচ',
+                `৳ ${monthExpense.toFixed(2)}`,
                 'linear-gradient(135deg, #ec4899, #f43f5e)',
                 trends.totalExpense,
                 L === 'en'
-                    ? `Usage only · vs last mo.<br><strong style="color:var(--text-primary,#1e293b);font-weight:600;">With charges: ৳ ${totalExpenseWithCharges.toFixed(2)}</strong>`
-                    : `শুধু বিল · গত মাসের তুলনায়<br><strong style="color:var(--text-primary,#1e293b);font-weight:600;">চার্জসহ: ৳ ${totalExpenseWithCharges.toFixed(2)}</strong>`,
+                    ? `All-time: ৳ ${totalExpense.toFixed(2)}<br><strong style="color:var(--text-primary,#1e293b);font-weight:600;">With charges (${curMonthShortLabel}): ৳ ${monthExpenseWithCharges.toFixed(2)}</strong>`
+                    : `সর্বমোট: ৳ ${totalExpense.toFixed(2)}<br><strong style="color:var(--text-primary,#1e293b);font-weight:600;">চার্জসহ (${curMonthShortLabel}): ৳ ${monthExpenseWithCharges.toFixed(2)}</strong>`,
                 "navigateTo('reports')"
             )}
             ${createStatCard('chart', L === 'en' ? 'Monthly Avg Expense' : 'মাসিক গড় খরচ', `৳ ${monthlyAvgExpense.toFixed(2)}`, 'linear-gradient(135deg, #10b981, #059669)', trends.monthlyAvgExpense, '', "navigateTo('analytics')")}
