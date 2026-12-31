@@ -299,6 +299,13 @@ function switchReportTab(tab) {
                 var remColor = monthRemaining >= 0 ? '#4f46e5' : '#dc2626';
                 var remBg = monthRemaining >= 0 ? '#eef2ff' : '#fef2f2';
 
+                var netFormulaText = hasRecharge
+                    ? (L==='en'
+                        ? 'After recharge deductions ('+rechargeAmount.toFixed(0)+' − '+dc.toFixed(0)+' − '+vat.toFixed(2)+' + '+rebate.toFixed(2)+')'
+                        : 'রিচার্জের চার্জ কাটার পর ('+rechargeAmount.toFixed(0)+' − '+dc.toFixed(0)+' − '+vat.toFixed(2)+' + '+rebate.toFixed(2)+')')
+                    : (L==='en' ? 'No recharge this month' : 'এই মাসে কোনো রিচার্জ নেই');
+                var netTitleSub = '<div style="display:flex;flex-direction:column;line-height:1.25;"><span>'+(L==='en'?'Net Usable':'ব্যবহারযোগ্য ব্যালেন্স')+'</span><span style="font-size:11px;font-weight:500;color:#64748b;margin-top:2px;">'+netFormulaText+'</span></div>';
+
                 var mc = getMonthColor(m.display);
                 return [
                     '<div class="monthly-card">',
@@ -307,12 +314,12 @@ function switchReportTab(tab) {
                             '<div class="monthly-header-right"><span style="font-size:14px;color:white;opacity:0.9;">&#x1F4B0;</span><span style="color:white;font-size:19px;font-weight:700;">'+rechargeAmount.toFixed(2)+' '+(L==='en'?'Taka':'টাকা')+'</span></div>',
                         '</div>',
                         '<div class="monthly-tiles">',
-                            '<div class="monthly-tile" style="background:#f0faf0;"><div class="monthly-tile-left"><span style="font-size:16px;">&#x1F4CB;</span><span>'+(L==='en'?'Net Usable':'ব্যবহারযোগ্য ব্যালেন্স')+'</span></div><div class="monthly-tile-right" style="color:#10b981;">'+netUsable.toFixed(2)+' '+(L==='en'?'Taka':'টাকা')+'</div></div>',
+                            '<div class="monthly-tile" style="background:#f0faf0;"><div class="monthly-tile-left" style="align-items:flex-start;"><span style="font-size:16px;margin-top:1px;">&#x1F4CB;</span>'+netTitleSub+'</div><div class="monthly-tile-right" style="color:#10b981;">'+netUsable.toFixed(2)+' '+(L==='en'?'Taka':'টাকা')+'</div></div>',
                             '<div class="monthly-tile" style="background:#fffbeb;"><div class="monthly-tile-left"><span style="font-size:16px;">&#x26A1;</span><span>'+(L==='en'?'Electricity Cost (Usage)':'বিদ্যুৎ খরচ (আসল ব্যবহার)')+'</span></div><div class="monthly-tile-right" style="color:#d97706;">'+usageCost.toFixed(2)+' '+(L==='en'?'Taka':'টাকা')+'</div></div>',
                             '<div class="monthly-tile" style="background:'+remBg+';"><div class="monthly-tile-left"><span style="font-size:16px;">&#x1F4CA;</span><span>'+(L==='en'?'Remaining (Net - Usage)':'অবশিষ্ট (Net - খরচ)')+'</span></div><div class="monthly-tile-right" style="color:'+remColor+';">'+monthRemaining.toFixed(2)+' '+(L==='en'?'Taka':'টাকা')+'</div></div>',
                             '<div class="monthly-tile" style="background:#fffbe6;"><div class="monthly-tile-left"><span style="font-size:16px;">&#x26A1;</span><span>'+(L==='en'?'Demand Charge':'ডিমান্ড চার্জ')+'</span></div><div class="monthly-tile-right" style="color:#e67e22;">'+dc.toFixed(2)+' '+(L==='en'?'Taka':'টাকা')+'</div></div>',
                             '<div class="monthly-tile" style="background:#f3e8ff;"><div class="monthly-tile-left"><span style="font-size:16px;">&#x1F9FE;</span><span>VAT ('+vatRate+'%)</span></div><div class="monthly-tile-right" style="color:#8b5cf6;">'+vat.toFixed(2)+' '+(L==='en'?'Taka':'টাকা')+'</div></div>',
-                            '<div class="monthly-tile" style="background:#fce4ec;"><div class="monthly-tile-left"><span style="font-size:16px;">&#x1F4B0;</span><span>'+(L==='en'?'Rebate':'রিবেট')+' ('+rebateRate+'%)</span></div><div class="monthly-tile-right" style="color:#059669;">'+rebate.toFixed(2)+' '+(L==='en'?'Taka':'টাকা')+'</div></div>',
+                            '<div class="monthly-tile" style="background:#ecfdf5;"><div class="monthly-tile-left"><span style="font-size:16px;">&#x1F4B0;</span><span>'+(L==='en'?'+ Rebate (Added Back)':'+ রিবেট ফেরত')+' ('+rebateRate+'%)</span></div><div class="monthly-tile-right" style="color:#059669;">+'+rebate.toFixed(2)+' '+(L==='en'?'Taka':'টাকা')+'</div></div>',
                         '</div>',
                         '<div class="monthly-footer" style="flex-wrap:wrap;gap:10px;">',
                             '<div class="monthly-footer-left" style="flex-wrap:wrap;gap:14px;">',
