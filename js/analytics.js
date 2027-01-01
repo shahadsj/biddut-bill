@@ -127,6 +127,7 @@ function showAnalytics() {
     var curPeriodExp = 0, curPeriodKwh = 0, prevPeriodExp = 0, prevPeriodKwh = 0;
     var weekdayTotals = [0, 0, 0, 0, 0, 0, 0];
     var weekdayCounts = [0, 0, 0, 0, 0, 0, 0];
+    var dailyMonthKeyMap = {};
 
     transactions.forEach(function(t) {
         if (t.type !== 'electricity_bill' && t.type !== 'bill') return;
@@ -135,6 +136,8 @@ function showAnalytics() {
         var amt = Number(t.amount) || 0;
         var u = Number(t.units) || 0;
         var y = d.getFullYear(), m = d.getMonth(), day = d.getDate();
+        var mk = y + '-' + String(m + 1).padStart(2, '0');
+        dailyMonthKeyMap[mk] = true;
 
         if (day <= todayDay) {
             if (y === curY && m === curM) {
@@ -149,6 +152,23 @@ function showAnalytics() {
         weekdayTotals[wd] += amt;
         weekdayCounts[wd] += 1;
     });
+
+    var dailyMonthKeys = Object.keys(dailyMonthKeyMap).sort(function(a, b) { return b.localeCompare(a); });
+    var curMonthKeyNow = curY + '-' + String(curM + 1).padStart(2, '0');
+    if (dailyMonthKeys.indexOf(curMonthKeyNow) === -1) {
+        dailyMonthKeys.unshift(curMonthKeyNow);
+    }
+    var selectedDailyMonthKey = dailyMonthKeys.find(function(k) { return dailyMonthKeyMap[k]; }) || curMonthKeyNow;
+    var mFullEn = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    var mFullBn = ['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
+    function formatMonthKeyLabel(mk) {
+        var parts = String(mk).split('-');
+        var yr = parts[0] || '';
+        var mi = Math.max(0, Math.min(11, (Number(parts[1]) || 1) - 1));
+        if (L === 'en') return mFullEn[mi] + ' ' + yr;
+        var bnYr = typeof formatToBengaliNumerals === 'function' ? formatToBengaliNumerals(yr) : yr;
+        return mFullBn[mi] + ' ' + bnYr;
+    }
 
     var expDiffPct = prevPeriodExp > 0 ? (((curPeriodExp - prevPeriodExp) / prevPeriodExp) * 100) : null;
     var kwhDiffPct = prevPeriodKwh > 0 ? (((curPeriodKwh - prevPeriodKwh) / prevPeriodKwh) * 100) : null;
@@ -355,6 +375,32 @@ function showAnalytics() {
             </div>
         </div>
 
+        <!-- MONTHLY DAILY EXPENSE ARCHIVE (MONTH-WISE) -->
+        <div style="background: white; border-radius: 14px; padding: 18px; box-shadow: 0 2px 10px rgba(0,0,0,0.06); border-top: 4px solid #7c3aed; margin-top: 20px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 10px;">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <span style="font-size: 22px;">📈</span>
+                    <div>
+                        <div style="font-weight: 700; font-size: 16px; color: #2d3748;">${L === 'en' ? 'Monthly Daily Expense Summary' : 'মাসভিত্তিক দৈনিক খরচ সারাংশ'}</div>
+                        <div style="font-size: 11px; color: #888;">${L === 'en' ? 'Day-by-day history of any month' : 'যেকোনো মাসের প্রতিদিনের খরচের গ্রাফ'}</div>
+                    </div>
+                </div>
+                <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                    <div id="analyticsDailySummaryStats" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;"></div>
+                    <select id="analyticsDailyMonthSelect" onchange="renderAnalyticsDailyExpenseChart(this.value)" style="padding: 6px 12px; border-radius: 8px; border: 1.5px solid #ddd6fe; background: #f5f3ff; color: #5b21b6; font-weight: 600; font-size: 13px; cursor: pointer; outline: none;">
+                        ${dailyMonthKeys.map(function(mk) {
+                            return `<option value="${mk}"${mk === selectedDailyMonthKey ? ' selected' : ''}>${formatMonthKeyLabel(mk)}</option>`;
+                        }).join('')}
+                    </select>
+                </div>
+            </div>
+            <div style="width: 100%; overflow-x: auto;">
+                <div style="height: 230px; min-width: 560px; width: 100%; position: relative;">
+                    <canvas id="analyticsDailyExpenseChart" style="width: 100% !important; height: 100% !important;"></canvas>
+                </div>
+            </div>
+        </div>
+
         <!-- BOTTOM STATS -->
         <div class="analytics-stats-grid-bottom">
             <div style="background: #f0faf0; border-radius: 12px; padding: 15px; text-align: center; border: 1px solid #d4edda;">
@@ -385,10 +431,12 @@ function showAnalytics() {
                 console.warn('Chart.js not loaded, retrying...');
                 setTimeout(function() {
                     drawAnalyticsCharts(trendLabels, trendRecharge, trendExpense, yearLabels, yearExpense, rechargeTotal, expenseTotal, demandTotal, vatTotal, rebateTotal);
+                    renderAnalyticsDailyExpenseChart(selectedDailyMonthKey);
                 }, 1000);
                 return;
             }
             drawAnalyticsCharts(trendLabels, trendRecharge, trendExpense, yearLabels, yearExpense, rechargeTotal, expenseTotal, demandTotal, vatTotal, rebateTotal);
+            renderAnalyticsDailyExpenseChart(selectedDailyMonthKey);
         }, 600);
     }
 }
@@ -678,4 +726,176 @@ function exportAnalytics() {
         console.error('Export error:', err);
         showToast(L === 'en' ? 'Failed to export analytics' : 'এনালিটিক্স এক্সপোর্ট করতে ব্যর্থ হয়েছে', 'error');
     }
+}
+
+// ==================== MONTHLY DAILY EXPENSE ARCHIVE CHART ====================
+function renderAnalyticsDailyExpenseChart(monthKey) {
+    if (typeof Chart === 'undefined') return;
+    var canvas = document.getElementById('analyticsDailyExpenseChart');
+    if (!canvas) return;
+
+    var L = (typeof APP !== 'undefined' && APP && APP.language) ? APP.language : 'bn';
+    var isEn = L === 'en';
+    var meterData = typeof getActiveMeterData === 'function' ? getActiveMeterData() : null;
+    var transactions = (meterData && Array.isArray(meterData.transactions)) ? meterData.transactions : [];
+
+    var parts = String(monthKey || '').split('-');
+    var now = new Date();
+    var targetYear = Number(parts[0]) || now.getFullYear();
+    var targetMonth = (Number(parts[1]) || (now.getMonth() + 1)) - 1;
+    var isCurrentMonth = (targetYear === now.getFullYear() && targetMonth === now.getMonth());
+    var maxDay = isCurrentMonth ? now.getDate() : new Date(targetYear, targetMonth + 1, 0).getDate();
+
+    var monthNamesEn = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    var monthNamesBn = ['জানু','ফেব্রু','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টে','অক্টো','নভে','ডিসে'];
+    var mShort = isEn ? monthNamesEn[targetMonth] : monthNamesBn[targetMonth];
+
+    function toBnDigits(num) {
+        var bnDigits = ['০','১','২','৩','৪','৫','৬','৭','৮','৯'];
+        return String(num).replace(/\d/g, function(d) { return bnDigits[d]; });
+    }
+
+    var dailyAmtMap = {};
+    var dailyUnitMap = {};
+    var totalAmt = 0;
+    var totalUnits = 0;
+    var activeDays = 0;
+
+    transactions.forEach(function(t) {
+        if (!t || (t.type !== 'bill' && t.type !== 'electricity_bill')) return;
+        var d = typeof parseTxDate === 'function' ? parseTxDate(t.date || t.timestamp) : new Date(t.date || t.timestamp);
+        if (!d || Number.isNaN(d.getTime())) return;
+        if (d.getFullYear() !== targetYear || d.getMonth() !== targetMonth) return;
+        var day = d.getDate();
+        var amt = Number(t.amount) || 0;
+        var u = Number(t.units) || 0;
+        dailyAmtMap[day] = (dailyAmtMap[day] || 0) + amt;
+        dailyUnitMap[day] = (dailyUnitMap[day] || 0) + u;
+        totalAmt += amt;
+        totalUnits += u;
+    });
+
+    var labels = [];
+    var dataPoints = [];
+    for (var dayNum = 1; dayNum <= maxDay; dayNum++) {
+        var dayVal = Math.round((dailyAmtMap[dayNum] || 0) * 100) / 100;
+        if (dayVal > 0) activeDays++;
+        labels.push((isEn ? String(dayNum) : toBnDigits(dayNum)) + ' ' + mShort);
+        dataPoints.push(dayVal);
+    }
+
+    var avgPerDay = activeDays > 0 ? (totalAmt / activeDays) : 0;
+    var statsEl = document.getElementById('analyticsDailySummaryStats');
+    if (statsEl) {
+        statsEl.innerHTML = [
+            '<span style="font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:#f5f3ff;color:#6d28d9;border:1px solid #ddd6fe;">' + (isEn ? 'Total:' : 'মোট:') + ' ৳ ' + totalAmt.toFixed(2) + '</span>',
+            '<span style="font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:#eef2ff;color:#4338ca;border:1px solid #c7d2fe;">' + totalUnits.toFixed(2) + ' kWh</span>',
+            '<span style="font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;">' + (isEn ? 'Avg/day:' : 'গড়/দিন:') + ' ৳ ' + avgPerDay.toFixed(2) + '</span>'
+        ].join('');
+    }
+
+    if (window._analyticsDailyExpenseChart && typeof window._analyticsDailyExpenseChart.destroy === 'function') {
+        try { window._analyticsDailyExpenseChart.destroy(); } catch (e) {}
+    }
+
+    var ctx = canvas.getContext('2d');
+    var gradient = ctx.createLinearGradient(0, 0, 0, 210);
+    gradient.addColorStop(0, 'rgba(124, 58, 237, 0.22)');
+    gradient.addColorStop(1, 'rgba(124, 58, 237, 0.0)');
+
+    var verticalDropLinePlugin = {
+        id: 'analyticsVerticalDropLine',
+        beforeDatasetsDraw: function(chart) {
+            var meta = chart.getDatasetMeta(0);
+            var yScale = chart.scales && chart.scales.y;
+            if (!meta || !meta.data || !yScale) return;
+            var c = chart.ctx;
+            var baseY = yScale.getPixelForValue(0);
+            c.save();
+            for (var idx = 0; idx < meta.data.length; idx++) {
+                var pt = meta.data[idx];
+                if (!pt || pt.skip) continue;
+                var rawVal = chart.data.datasets[0].data[idx];
+                if (rawVal === null || rawVal === undefined || rawVal <= 0) continue;
+                if (pt.y >= baseY - 2) continue;
+
+                var grad = c.createLinearGradient(pt.x, pt.y, pt.x, baseY);
+                grad.addColorStop(0, 'rgba(124, 58, 237, 0.42)');
+                grad.addColorStop(1, 'rgba(124, 58, 237, 0.06)');
+
+                c.beginPath();
+                c.setLineDash([]);
+                c.strokeStyle = 'rgba(124, 58, 237, 0.10)';
+                c.lineWidth = 4;
+                c.moveTo(pt.x, pt.y + 3);
+                c.lineTo(pt.x, baseY);
+                c.stroke();
+
+                c.beginPath();
+                c.setLineDash([3, 3]);
+                c.strokeStyle = grad;
+                c.lineWidth = 1.5;
+                c.moveTo(pt.x, pt.y + 3);
+                c.lineTo(pt.x, baseY);
+                c.stroke();
+            }
+            c.restore();
+        }
+    };
+
+    window._analyticsDailyExpenseChart = new Chart(ctx, {
+        type: 'line',
+        plugins: [verticalDropLinePlugin],
+        data: {
+            labels: labels,
+            datasets: [{
+                label: isEn ? 'Daily Expense' : 'দৈনিক খরচ',
+                data: dataPoints,
+                borderColor: '#7c3aed',
+                backgroundColor: gradient,
+                fill: true,
+                tension: 0.4,
+                borderWidth: 2.5,
+                pointBackgroundColor: '#ffffff',
+                pointBorderColor: '#7c3aed',
+                pointBorderWidth: 2,
+                pointRadius: 3.5,
+                pointHoverRadius: 5.5
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            var dayIdx = context.dataIndex + 1;
+                            var val = Number(context.parsed.y || 0).toFixed(2);
+                            var unit = Number(dailyUnitMap[dayIdx] || 0).toFixed(2);
+                            return (isEn ? 'Expense: ' : 'খরচ: ') + '৳ ' + val + ' (' + unit + ' kWh)';
+                        }
+                    }
+                }
+            },
+            scales: {
+                x: {
+                    grid: { display: false },
+                    ticks: {
+                        autoSkip: false,
+                        maxRotation: 45,
+                        minRotation: 0,
+                        font: { size: 10.5 }
+                    }
+                },
+                y: {
+                    beginAtZero: true,
+                    grid: { color: 'rgba(148, 163, 184, 0.16)' },
+                    ticks: { font: { size: 11 } }
+                }
+            }
+        }
+    });
 }
